@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roxy AI Agent · Skills</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <div id="sidebar-root" data-active="skills"></div>
+
+  <main class="main">
+    <!-- ============ Skills 浏览 ============ -->
+    <section id="browser">
+      <div class="page-head">
+        <div class="titles">
+          <h2>Skills</h2>
+          <p>使用自然语言定义 AI 的能力与规则，让 AI 按用户设定的方式理解问题、进行思考并生成结果。</p>
+        </div>
+        <div class="actions">
+          <button class="btn-blue"><span style="font-size:18px;line-height:1">＋</span> 上传</button>
+          <button class="btn-outline" onclick="chatCreateSkill()" style="color:#6366f1">💬 在Agent中创建Skills</button>
+          <button class="btn-outline" onclick="showFavList(true)">收藏列表</button>
+        </div>
+      </div>
+
+      <!-- 分类筛选 -->
+      <div class="cat-bar">
+        <div class="cat-tabs" id="cats"></div>
+        <span class="how">如何使用 Skills?</span>
+      </div>
+
+      <div class="content-scroll">
+        <div class="skill-grid" id="grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ 收藏列表 ============ -->
+    <section id="favlist" hidden>
+      <div class="page-head">
+        <button class="back-btn" onclick="showFavList(false)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+        <div class="titles"><h2>收藏列表</h2></div>
+        <div class="actions"><button class="btn-blue"><span style="font-size:18px;line-height:1">＋</span> 上传</button></div>
+      </div>
+      <div class="cat-bar">
+        <div class="cat-tabs" id="fav-cats">
+          <button class="active" data-fcat="all">全部</button>
+          <button data-fcat="official">官方</button>
+          <button data-fcat="user">用户</button>
+        </div>
+      </div>
+      <div class="content-scroll"><div class="skill-grid" id="fav-grid"></div></div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ 详情弹窗 ============ -->
+<div class="overlay detail-overlay" id="detail-overlay">
+  <div class="overlay-panel">
+    <div class="overlay-head" style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-shrink:0">
+      <div class="plat" id="dt-plat" style="width:36px;height:36px;font-size:18px"></div>
+      <div>
+        <div class="t" id="dt-title" style="font-size:20px;font-weight:800"></div>
+        <span class="type-tag" id="dt-tag" style="margin-top:4px"></span>
+      </div>
+    </div>
+    <div class="sub" id="dt-desc" style="flex-shrink:0;margin-bottom:8px"></div>
+    <div class="overlay-actions" style="flex-shrink:0;padding-bottom:14px;gap:8px;justify-content:flex-start">
+      <button class="sk-btn use primary" id="dt-use-btn">💬 去使用</button>
+      <button class="sk-btn view" onclick="closeDetail()">关闭</button>
+    </div>
+    <div class="detail-body" id="dt-body"></div>
+  </div>
+</div>
+
+<script></script>
+<script src="sidebar.js"></script>
+<script>
+  /* Skills 数据 */
+  var SKILLS = [
+    { type:'normal', cat:'广告投放', plat:'green',  sym:'◎', title:'广告创意生成与迭代',       desc:'用于生成、迭代和规模化广告创意——标题、描述、正文或完整的广告变体——适用于任何付费广告平台。支持从零生成或根据效果数据进行迭代优化。', fav:true, source:'official',
+      prompt:'任务：为 {品牌/产品} 生成一组广告创意。\n要求：\n1. 输出 3 个不同角度的标题方案\n2. 每个方案包含主标题、描述和 CTA\n3. 标明适合的广告平台（Facebook / TikTok / Google）',
+      steps:['分析产品卖点与目标受众','生成 3 组广告标题方案','撰写对应的广告描述与 CTA','输出完整广告创意卡片'] },
+    { type:'normal', cat:'社交媒体', plat:'dark',   sym:'♪', title:'TikTok广告投放策略',        desc:'用于设计 TikTok Ads 的广告结构、素材测试、Spark Ads、出价策略、预算分配、转化追踪和放量节奏。适合 TikTok Shop、独立站、DTC 品牌。', fav:true, source:'official',
+      prompt:'任务：为 {品牌} 制定 TikTok 广告投放策略。\n请包含：\n1. 广告目标与 KPI 设定\n2. 受众定向方案\n3. 素材类型建议\n4. 预算与出价策略',
+      steps:['确定广告目标与 KPI','设计受众定向方案','规划素材创作方向','制定预算分配与出价策略'] },
+    { type:'normal', cat:'跨境电商', plat:'amazon', sym:'a', title:'Amazon广告策略规划',        desc:'用于规划 Amazon Sponsored Products、Sponsored Brands、Sponsored Display 的组合打法。覆盖广告结构、预算分配、关键词策略、竞价优化。', fav:false, source:'official',
+      prompt:'任务：为 {产品ASIN} 制定 Amazon 广告策略。\n包含：\n1. 广告类型组合方案\n2. 关键词策略（自动/手动）\n3. 预算与竞价策略\n4. 优化与调整规则',
+      steps:['分析产品类目竞争情况','选择广告类型组合','制定关键词策略','设定预算与竞价','持续优化调整'] },
+    { type:'normal', cat:'广告投放', plat:'green',  sym:'◎', title:'竞品广告素材提取与分析',     desc:'用于从 Facebook Ad Library、LinkedIn 等广告库提取竞品广告，并分析卖点、痛点、创意形式、CTA、素材结构和可借鉴的投放方向。', fav:true, source:'official',
+      prompt:'任务：提取 {竞品品牌} 的广告素材并进行分析。\n步骤：\n1. 访问广告库链接\n2. 提取最近 30 天内的活跃广告\n3. 分析卖点、痛点、CTA 和创意形式\n4. 输出可借鉴的投放方向建议',
+      steps:['访问竞品广告库','提取活跃广告素材','分析卖点与创意形式','输出投放方向建议'] },
+    { type:'normal', cat:'跨境电商', plat:'amazon', sym:'a', title:'Amazon价格追踪与竞争定价情报', desc:'Amazon价格监控与竞争定价情报。实时价格追踪、Buy Box 分析、促销检测、动态定价策略优化和竞争响应框架，涵盖多市场协调。', fav:false, source:'official',
+      prompt:'任务：监控 {ASIN列表} 的价格与竞争情况。\n输出：\n1. 当前价格与 Buy Box 状态\n2. 竞争对手价格变化\n3. 促销活动检测\n4. 定价优化建议',
+      steps:['配置监控 ASIN 列表','获取当前价格与 Buy Box 数据','检测价格变化与促销活动','生成定价优化报告'] },
+    { type:'normal', cat:'爬虫分析', plat:'google', sym:'G', title:'Google趋势与关键词热度监控', desc:'用于查看 Google Trends 的搜索热度、地区差异、关键词对比和相关查询。适合做选品验证、内容选题、季节性需求判断。', fav:false, source:'official',
+      prompt:'任务：查询 {关键词} 在 Google Trends 上的趋势数据。\n输出：\n1. 搜索热度趋势曲线\n2. 地区热度分布\n3. 相关查询推荐\n4. 季节性规律分析',
+      steps:['输入关键词并设置时间范围','获取搜索热度趋势数据','分析地区热度分布','输出相关查询推荐'] },
+    { type:'normal', cat:'爬虫分析', plat:'orange', sym:'🛍', title:'SEO竞品与内容差距分析',      desc:'用于找出网站在自然搜索中的真实竞争对手，并分析关键词、内容结构、页面类型、外链和内容差距，输出可执行的 SEO 增长方向。', fav:false, source:'official',
+      prompt:'任务：对 {网站域名} 进行 SEO 竞品与内容差距分析。\n包含：\n1. 识别真实竞争对手\n2. 关键词差距分析\n3. 内容结构对比\n4. 外链差距分析\n5. SEO 增长策略建议',
+      steps:['识别核心竞争对手','分析关键词覆盖差距','对比内容结构与质量','分析外链差距','输出 SEO 增长策略'] }
+  ];
+
+  var CATS = ['全部','广告投放','跨境电商','社交媒体','爬虫分析'];
+  var TYPE_LABEL = { normal:'Skills', auto:'脚本' };
+  var TYPE_TIP = {
+    normal: '使用自然语言定义 AI 的能力与规则，让 AI 按用户设定的方式理解问题、进行思考并生成结果。'
+  };
+
+  var UPLOAD_SKILLS = [];
+  var state = { cat:'全部' };
+
+  function getTypeLabel(type) { return TYPE_LABEL[type] || type; }
+
+  function cardHtml(s, idx) {
+    var favStar = s.fav ? '★' : '☆';
+    var foot = '<div class="foot">' +
+      '<button class="sk-fav' + (s.fav ? ' active' : '') + '" data-act="fav" data-i="' + idx + '">' + favStar + '</button>' +
+      '<div class="foot-actions">' +
+        '<button class="sk-btn view" data-act="view" data-i="' + idx + '">查看</button>' +
+        '<button class="sk-btn use primary" data-act="use" data-i="' + idx + '">去使用</button>' +
+      '</div></div>';
+    var tip = TYPE_TIP[s.type] || '';
+    return '<div class="sk-card ' + s.type + '">' +
+      '<div class="sk-head">' +
+        '<div class="plat ' + s.plat + '">' + s.sym + '</div>' +
+        '<div class="sk-title"><div class="t">' + s.title + '</div>' +
+          '<span class="type-tag ' + s.type + '" title="' + tip + '">' + getTypeLabel(s.type) + '</span></div>' +
+      '</div>' +
+      '<div class="desc">' + s.desc + '</div>' +
+      foot +
+    '</div>';
+  }
+
+  function renderCats() {
+    var box = document.getElementById('cats');
+    box.innerHTML = CATS.map(function(c){
+      return '<button class="' + (c === state.cat ? 'active' : '') + '" data-cat="' + c + '">' + c + '</button>';
+    }).join('');
+  }
+
+  function renderGrid() {
+    var html = SKILLS.map(function(s, i){ return { s:s, i:i }; })
+      .filter(function(o){
+        if (state.cat !== '全部' && o.s.cat !== state.cat) return false;
+        return true;
+      })
+      .map(function(o){ return cardHtml(o.s, o.i); }).join('');
+    document.getElementById('grid').innerHTML = html || '<p style="color:#9ca3af">该分类下暂无技能</p>';
+  }
+
+  // 分类筛选
+  document.getElementById('cats').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    state.cat = b.dataset.cat; renderCats(); renderGrid();
+  });
+
+  // 主网格点击事件
+  document.getElementById('grid').addEventListener('click', function(e){
+    var b = e.target.closest('.sk-fav, .sk-btn'); if (!b) return;
+    var i = +b.dataset.i;
+    if (b.classList.contains('sk-fav')) {
+      SKILLS[i].fav = !SKILLS[i].fav;
+      renderGrid();
+    } else if (b.dataset.act === 'view') {
+      showDetail(SKILLS[i], i);
+    } else if (b.dataset.act === 'use') {
+      goUse(SKILLS[i]);
+    }
+  });
+
+  // 收藏网格点击事件
+  document.getElementById('fav-grid').addEventListener('click', function(e){
+    var b = e.target.closest('.sk-fav, .sk-btn'); if (!b) return;
+    var i = +b.dataset.i;
+    if (b.classList.contains('sk-fav')) {
+      SKILLS[i].fav = !SKILLS[i].fav;
+      renderFavList();
+      renderGrid();
+    } else if (b.dataset.act === 'view') {
+      showDetail(SKILLS[i], i);
+    } else if (b.dataset.act === 'use') {
+      goUse(SKILLS[i]);
+    }
+  });
+
+  // ========== 详情弹窗 ==========
+  var detailIdx = -1;
+  function showDetail(s, idx) {
+    detailIdx = idx;
+    document.getElementById('dt-plat').className = 'plat ' + (s.plat || 'green');
+    document.getElementById('dt-plat').textContent = s.sym || '◎';
+    document.getElementById('dt-title').textContent = s.title;
+    var tag = document.getElementById('dt-tag');
+    tag.className = 'type-tag ' + (s.type || 'normal');
+    tag.textContent = getTypeLabel(s.type);
+    document.getElementById('dt-desc').textContent = s.desc;
+
+    var body = document.getElementById('dt-body');
+    var html = '';
+    if (s.prompt) {
+      html += '<h4>📝 提示词（Prompt）</h4><div class="prompt-box">' + escapeHtml(s.prompt) + '</div>';
+    }
+    if (s.steps && s.steps.length) {
+      html += '<h4>⚡ 固定执行流程</h4><ol class="steps-list">';
+      s.steps.forEach(function(st, si){
+        html += '<li><span class="step-num">' + (si+1) + '</span>' + escapeHtml(st) + '</li>';
+      });
+      html += '</ol>';
+    }
+    body.innerHTML = html || '<p style="color:#9ca3af">暂无详细内容</p>';
+
+    document.getElementById('dt-use-btn').onclick = function(){ closeDetail(); goUse(s); };
+    document.getElementById('detail-overlay').classList.add('show');
+  }
+  function closeDetail() {
+    document.getElementById('detail-overlay').classList.remove('show');
+  }
+  // 点击遮罩关闭
+  document.getElementById('detail-overlay').addEventListener('click', function(e){
+    if (e.target === this) closeDetail();
+  });
+
+  function escapeHtml(t) {
+    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  var PROMPT_NORMAL =
+    '任务：抓取 {平台名称} 竞品销量 Top 10 商品的详细数据\n' +
+    '请按顺序严格执行以下步骤：\n' +
+    '访问并筛选：打开 {窗口名称} 窗口，打开链接 {竞品店铺链接}，在店铺内寻找并筛选出"销量最高 (Highest Sales / Best selling)"的商品列表。\n' +
+    '锁定目标：识别列表中"已售出 (Sold)"数量最高的 10 个商品。\n' +
+    '循环进入详情页：依次点击进入这 10 个商品的详细信息页面（Item page）。\n' +
+    '提取数据：在每一个商品详情页中，提取以下 4 个信息：1. 标题(Title) 2. 价格(Price) 3. 总销量(Sold count) 4. 详细介绍(Item description 完整文本)。\n' +
+    '整理汇总：将这 10 个商品的数据合并整理成一份包含 4 列的表格。\n' +
+    '发送报告：任务完成后，将表格发送给我。\n' +
+    '防阻断：遇到人机验证码或页面卡顿超过 15 秒，请停止运行并发送"任务失败"通知。';
+
+  function goUse(skill){
+    location.href = 'index.html?prompt=' + encodeURIComponent(PROMPT_NORMAL) + '&mode=chat&timer=1&s=3';
+  }
+  function chatCreateSkill() {
+    var prompt = '我想创建一个新的 Skills，需要你帮我完成以下步骤：\n1. 确定 Skills 的名称与用途\n2. 定义 AI 的行为规则与能力边界\n3. 设置输入输出的格式要求\n4. 编写提示词模板\n请先了解我的需求，然后引导我完成 Skills 的创建。';
+    location.href = 'index.html?prompt=' + encodeURIComponent(prompt) + '&mode=chat&tag=createSkill';
+  }
+
+  // ========== 收藏列表 ==========
+  var favState = { fcat:'all' };
+  function showFavList(on) {
+    document.getElementById('browser').hidden = on;
+    document.getElementById('favlist').hidden = !on;
+    if (on) renderFavList();
+  }
+  function renderFavList() {
+    var items = [];
+    if (favState.fcat === 'all' || favState.fcat === 'official') {
+      SKILLS.forEach(function(s,i){
+        if (s.fav && (!s.source || s.source === 'official')) items.push({ html:cardHtml(s,i) });
+      });
+    }
+    if (favState.fcat === 'all' || favState.fcat === 'user') {
+      UPLOAD_SKILLS.forEach(function(s,i){
+        s.source = 'user';
+        items.push({ html: uploadCardHtml(s,i) });
+      });
+    }
+    document.getElementById('fav-grid').innerHTML = items.length
+      ? items.map(function(o){ return o.html; }).join('')
+      : '<p style="color:#9ca3af;padding:30px 0">暂无收藏</p>';
+  }
+  function uploadCardHtml(s, idx) {
+    var favStar = s.fav ? '★' : '☆';
+    return '<div class="sk-card normal" style="border-left-color:#4ade80">' +
+      '<div class="sk-head"><div class="plat green" style="font-size:18px">📄</div>' +
+        '<div class="sk-title"><div class="t">' + s.title + '</div>' +
+          '<span class="type-tag normal" style="background:#e8f5e9;color:#2e7d32">本地上传</span></div></div>' +
+      '<div class="desc">' + s.desc + '</div>' +
+      '<div class="foot">' +
+        '<div class="foot-actions">' +
+          '<button class="sk-btn uninstall" onclick="removeUpload('+idx+')">🗑 删除</button>' +
+          '<button class="sk-btn use primary" onclick="goUse({type:\'normal\'})">去使用</button>' +
+        '</div>' +
+        '<button class="sk-fav' + (s.fav ? ' active' : '') + '" onclick="toggleUploadFav('+idx+')">' + favStar + '</button>' +
+      '</div></div>';
+  }
+  function toggleUploadFav(idx) {
+    UPLOAD_SKILLS[idx].fav = !UPLOAD_SKILLS[idx].fav;
+    renderFavList();
+  }
+  function removeUpload(idx) { UPLOAD_SKILLS.splice(idx,1); renderFavList(); }
+
+  document.getElementById('fav-cats') && document.getElementById('fav-cats').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    favState.fcat = b.dataset.fcat;
+    document.querySelectorAll('#fav-cats button').forEach(function(x){ x.classList.toggle('active', x === b); });
+    renderFavList();
+  });
+
+  renderCats(); renderGrid();
+</script>
+</body>
+</html>

@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roxy AI Agent · 首页</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <div id="sidebar-root" data-active=""></div>
+
+  <main class="main">
+    <!-- ============ 默认首页 ============ -->
+    <div class="main-scroll" id="home-view">
+      <h1 class="hero-title">Roxy AI Agent 你的数字员工</h1>
+
+      <!-- Composer -->
+      <div class="composer">
+        <div class="composer-input" id="home-input" contenteditable="true" data-placeholder="描述你的目标，我会帮你规划并执行"></div>
+        <div id="fixed-steps-slot"></div>
+        <div class="row">
+          <button class="add-btn">+</button>
+          <button class="icon-btn" id="btn-at" title="选择窗口">@</button>
+          <button class="icon-btn" id="btn-slash" title="选择技能">/</button>
+          <span class="ctrl"><span class="toggle"></span>多窗口并行</span>
+          <span class="ctrl">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+            请求批准
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+          <button class="send-btn" id="home-send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="quick-actions" id="quick-actions">
+        <div class="qa" id="qa-auto"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>自动化</div>
+        <div class="qa"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>生成图片</div>
+        <div class="qa" id="qa-timer"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>定时器</div>
+        <div class="qa"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>快捷提示词</div>
+      </div>
+
+      <!-- 热门技能（技能卡） -->
+      <section class="hot">
+        <h3>热门</h3>
+        <div class="skill-grid" id="hot-grid"></div>
+      </section>
+    </div>
+
+    <!-- ============ 会话视图 ============ -->
+    <div class="chat-view" id="chat-view">
+      <div class="page-title" id="chat-title">会话</div>
+      <div class="chat-scroll" id="chat-scroll"></div>
+      <!-- AI 对话框（与首页 composer 一致） -->
+      <div class="composer" style="max-width:1160px;width:calc(100% - 92px);margin:16px auto 26px;border-radius:16px;padding:20px 22px 14px">
+        <div class="composer-input" id="chat-input" contenteditable="true" data-placeholder="描述你的目标，我会帮你规划并执行" style="min-height:40px"></div>
+        <div id="chat-fixed-steps-slot"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="icon-btn" id="chat-at" title="选择窗口">@</button>
+          <button class="icon-btn" id="chat-slash" title="选择技能">/</button>
+          <span class="ctrl"><span class="toggle"></span>多窗口并行</span>
+          <span class="ctrl">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+            请求批准
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+          <button class="send-btn" id="chat-send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        </div>
+        <div style="text-align:center;font-size:12px;color:#9ca3af;padding-top:6px">AI 也可能犯错，请核查重要信息</div>
+      </div>
+    </div>
+  </main>
+</div>
+<!-- 创建定时任务弹窗（与定时任务页面一致） -->
+<div class="overlay" id="ct-overlay">
+  <div class="overlay-panel">
+    <div class="overlay-body">
+    <h3>创建定时任务</h3>
+    <div class="sub">配置定时运行参数，自动执行脚本。</div>
+    <div class="param-config">
+      <div>
+        <label>任务名称 <span class="opt">（选填）</span></label>
+        <input id="ct-name" placeholder="例如：每日 Cookie 采集">
+      </div>
+      <div>
+        <label>任务描述</label>
+        <div class="desc-box">
+          <textarea id="ct-desc" placeholder="自动执行的结果与步骤…"></textarea>
+          <div class="desc-box-bar">
+            <button type="button" class="add-btn" title="上传文件" onclick="document.getElementById('ct-desc-file').click()">+</button>
+            <input type="file" id="ct-desc-file" multiple hidden onchange="onCtDescFiles(this)">
+            <div class="desc-file-chips" id="ct-desc-files"></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <label>选择窗口 <span class="opt">（必填）</span></label>
+        <select id="ct-window"><option value="">请选择窗口</option></select>
+      </div>
+      <div style="background:#f8f9fc;border-radius:12px;padding:14px 16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <span style="font-size:16px;font-weight:800;color:#374151">⏱ 定时器</span>
+          <span class="clear-timer-btn" onclick="clearCtTimer()">重置</span>
+        </div>
+        <div style="font-size:14px;font-weight:600;color:#374151;margin-bottom:6px">执行频率与时间</div>
+        <div class="row3">
+          <select id="ct-freq" onchange="onCtFreqChange()" style="flex:0 0 110px">
+            <option value="once">只运行一次</option>
+            <option value="daily" selected>每天</option>
+            <option value="weekly">每周</option>
+            <option value="monthly">每月</option>
+          </select>
+          <div id="ct-week-wrap" style="display:none;flex:1">
+            <select id="ct-week" style="width:100%">
+              <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+              <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option><option value="0">周日</option>
+            </select>
+          </div>
+          <div id="ct-date-wrap" style="display:none;flex:1">
+            <input type="date" id="ct-date" style="width:100%">
+          </div>
+          <div id="ct-day-wrap" style="display:none;flex:1">
+            <select id="ct-day" style="width:100%">
+              <option value="1">1 号</option><option value="2">2 号</option><option value="3">3 号</option>
+              <option value="5">5 号</option><option value="10">10 号</option><option value="15">15 号</option>
+              <option value="20">20 号</option><option value="25">25 号</option><option value="28">28 号</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <input type="time" id="ct-time" value="09:00" style="width:100%">
+          </div>
+        </div>
+        <div id="ct-end-wrap" style="margin-top:12px">
+          <label style="font-size:14px;font-weight:600;color:#374151;display:block;margin-bottom:4px">结束时间 <span class="tag-info" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;color:#94a3b8;cursor:help;background:#eef0f5;vertical-align:middle" title="设置定时器自动停止的时间，到达该时间后定时任务将不再执行">ℹ</span> <span style="font-weight:400;color:#b8bfce;font-size:13px">（选填）</span></label>
+          <input type="datetime-local" id="ct-end">
+        </div>
+      </div>
+    </div>
+    </div>
+    <div class="overlay-actions">
+      <button class="btn-outline" onclick="document.getElementById('ct-overlay').classList.remove('show')">取消</button>
+      <button class="btn-blue" onclick="confirmCreateTimer()">创建</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- 定时器设置弹窗 -->
+<div class="home-timer-overlay" id="ht-overlay">
+  <div class="home-timer-panel">
+    <h3>⏱ 定时器</h3>
+    <div class="sub">为当前技能设置定时自动执行。</div>
+    <div class="ht-config">
+      <div>
+        <label>频率</label>
+        <select id="ht-freq" onchange="onHTFreqChange()">
+          <option value="once">只运行一次</option>
+          <option value="daily">每天</option>
+          <option value="weekly">每周</option>
+          <option value="monthly">每月</option>
+          <option value="custom">自定义 (Cron)</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div id="ht-date-group" style="display:none">
+          <label>日期</label>
+          <input type="date" id="ht-date" style="width:100%">
+        </div>
+        <div id="ht-day-group" style="display:none">
+          <label>日期</label>
+          <select id="ht-day">
+            <option value="1">1 号</option><option value="2">2 号</option><option value="3">3 号</option>
+            <option value="5">5 号</option><option value="10">10 号</option><option value="15">15 号</option>
+            <option value="20">20 号</option><option value="25">25 号</option><option value="28">28 号</option>
+          </select>
+        </div>
+        <div id="ht-week-group" style="display:none">
+          <label>星期</label>
+          <select id="ht-week">
+            <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+            <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option>
+            <option value="0">周日</option>
+          </select>
+        </div>
+        <div id="ht-time-group">
+          <label>时间</label>
+          <input type="time" id="ht-time" value="09:00">
+        </div>
+      </div>
+      <div id="ht-custom-group" style="display:none">
+        <label>Cron 表达式</label>
+        <input id="ht-cron" placeholder="0 9 * * *（每天 9 点）" value="0 9 * * *">
+      </div>
+    </div>
+    <div class="ht-actions">
+      <button class="btn-outline" onclick="closeHT()">取消</button>
+      <button class="btn-outline" onclick="clearHTTimer()" style="color:#6b7280;border-color:#d5dae6">🗑 重置</button>
+      <button class="btn-blue" onclick="saveHT()">保存定时器</button>
+    </div>
+  </div>
+</div>
+
+<script>window.SCHEME=3;</script>
+<script src="sidebar.js"></script>
+<script>
+  /* ---------- 方案检测 ---------- */
+  var IS_SCHEME2 = window.SCHEME === 2;
+  var IS_SCHEME3 = window.SCHEME === 3;
+
+  /* ---------- 数据 ---------- */
+  var WINDOWS = ['亚马逊店铺A','亚马逊店铺B','TikTok小店','Facebook主页','LYJ-8 窗口','LYJ-6 窗口'];
+  var SKILL_MENU = {
+    '普通技能': IS_SCHEME2
+      ? ['广告创意生成与迭代','竞品广告素材提取与分析','Amazon广告策略规划','TikTok广告投放策略']
+      : ['广告创意生成与迭代','竞品广告素材提取与分析','Amazon广告策略规划'],
+    '自动化技能': ['Cookie机器人','Youtube观看视频','FB发布帖子']
+  };
+  // 已安装技能标记（用于 / 菜单展示）
+  var INSTALLED = {};
+  SKILL_MENU['普通技能'].forEach(function(s){ INSTALLED[s] = true; });
+  SKILL_MENU['自动化技能'].forEach(function(s){ INSTALLED[s] = true; });
+  var HOT_DATA = {
+    '广告创意生成与迭代': { prompt:'任务：为 {品牌/产品} 生成一组广告创意。\n要求：\n1. 输出 3 个不同角度的标题方案\n2. 每个方案包含主标题、描述和 CTA\n3. 标明适合的广告平台（Facebook / TikTok / Google）', steps:['分析产品卖点与目标受众','生成 3 组广告标题方案','撰写对应的广告描述与 CTA','输出完整广告创意卡片'] },
+    'TikTok广告投放策略': { prompt:'任务：为 {品牌} 制定 TikTok 广告投放策略。\n请包含：\n1. 广告目标与 KPI 设定\n2. 受众定向方案\n3. 素材类型建议\n4. 预算与出价策略', steps:['确定广告目标与 KPI','设计受众定向方案','规划素材创作方向','制定预算分配与出价策略'] },
+    'Amazon广告策略规划': { prompt:'任务：为 {产品ASIN} 制定 Amazon 广告策略。\n包含：\n1. 广告类型组合方案\n2. 关键词策略（自动/手动）\n3. 预算与竞价策略\n4. 优化与调整规则', steps:['分析产品类目竞争情况','选择广告类型组合','制定关键词策略','设定预算与竞价','持续优化调整'] },
+    'Cookie机器人': { prompt:'任务：自动访问 {目标网站列表} 并收集 Cookie。\n步骤：\n1. 依次打开每个目标网站\n2. 等待页面完全加载\n3. 提取并保存 Cookie 数据\n4. 汇总输出所有 Cookie', steps:['打开目标网站列表','依次访问每个网站','收集并保存 Cookie','输出汇总报告'] },
+    'Youtube观看视频': { prompt:'任务：在 YouTube 上搜索 {关键词}，观看搜索结果中的视频并互动。\n执行：\n1. 打开 YouTube 并搜索关键词\n2. 点击第一个视频并观看\n3. 点赞并发表评论\n4. 返回搜索结果继续下一个', steps:['打开 YouTube 并搜索关键词','点击视频播放','观看并点赞','发表评论'] },
+    'FB发布帖子': { prompt:'任务：在 Facebook 主页发布帖子。\n步骤：\n1. 打开 Facebook 主页\n2. 点击发布框\n3. 输入帖子内容\n4. 点击发布按钮', steps:['打开 Facebook 主页','点击发布框','输入帖子内容','发布帖子'] }
+  };
+  function enrichHotItem(item) {
+    var d = HOT_DATA[item.title] || {};
+    item.prompt = d.prompt || item.desc;
+    item.steps = d.steps || null;
+    return item;
+  }
+  var HOT = IS_SCHEME2 ? [
+    enrichHotItem({ type:'normal', plat:'green',  sym:'◎', title:'广告创意生成与迭代',   desc:'生成、迭代和规模化广告创意——标题、描述、正文或完整变体，适用于任意付费广告平台。' }),
+    enrichHotItem({ type:'auto',   plat:'orange', sym:'🍪', title:'Cookie机器人',        desc:'自动化地访问不同的网站，帮助收集不同网站的 cookie，可用于批量养号与环境预热。' }),
+    enrichHotItem({ type:'normal', plat:'dark',   sym:'♪', title:'TikTok广告投放策略',   desc:'设计 TikTok Ads 的广告结构、素材测试、出价策略、预算分配与放量节奏。' }),
+    enrichHotItem({ type:'auto',   plat:'red',    sym:'▶', title:'Youtube观看视频',      desc:'打开 Youtube，搜索关键词观看视频，给视频点赞并评论，模拟真实用户行为。' }),
+    enrichHotItem({ type:'normal', plat:'amazon', sym:'a', title:'Amazon广告策略规划',   desc:'规划 Sponsored Products / Brands / Display 组合打法，覆盖预算、关键词与竞价。' }),
+    enrichHotItem({ type:'auto',   plat:'blue',   sym:'f', title:'FB发布帖子',           desc:'支持八爪鱼 RPA。打开 Facebook，点击首页发布 POST，输入内容并发布。' })
+  ] : [
+    enrichHotItem({ type:'auto',   plat:'orange', sym:'🍪', title:'Cookie机器人',        desc:'自动化地访问不同的网站，帮助收集不同网站的 cookie，可用于批量养号与环境预热。' }),
+    enrichHotItem({ type:'normal', plat:'green',  sym:'◎', title:'广告创意生成与迭代',   desc:'生成、迭代和规模化广告创意——标题、描述、正文或完整变体，适用于任意付费广告平台。' }),
+    enrichHotItem({ type:'auto',   plat:'red',    sym:'▶', title:'Youtube观看视频',      desc:'打开 Youtube，搜索关键词观看视频，给视频点赞并评论，模拟真实用户行为。' }),
+    enrichHotItem({ type:'normal', plat:'dark',   sym:'♪', title:'TikTok广告投放策略',   desc:'设计 TikTok Ads 的广告结构、素材测试、出价策略、预算分配与放量节奏。' }),
+    enrichHotItem({ type:'auto',   plat:'blue',   sym:'f', title:'FB发布帖子',           desc:'支持八爪鱼 RPA。打开 Facebook，点击首页发布 POST，输入内容并发布。' }),
+    enrichHotItem({ type:'normal', plat:'amazon', sym:'a', title:'Amazon广告策略规划',   desc:'规划 Sponsored Products / Brands / Display 组合打法，覆盖预算、关键词与竞价。' })
+  ];
+  var TYPE_LABEL = IS_SCHEME2
+    ? { normal:'AI Skills', auto:'AI 工作流' }
+    : { normal:'Skills', auto:'脚本' };
+  // / 菜单动作标签
+  TYPE_LABEL['task'] = IS_SCHEME2 ? '自定义工作流' : '自动化任务';
+  TYPE_LABEL['image'] = '生成图片';
+  TYPE_LABEL['video'] = '生成视频';
+  TYPE_LABEL['createScript'] = '创建脚本';
+
+  // 输入框内的技能类型前缀标签
+  var ICONS = {
+    normal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+    auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>',
+    task: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>'
+  };
+  var TYPE_TIP = {
+    normal: '使用自然语言定义 AI 的能力与规则，让 AI 按用户设定的方式理解问题、进行思考并生成结果。',
+    auto: '按官方预设流程自动完成任务，无需用户定义步骤'
+  };
+  function inTag(type){
+    var icon = ICONS[type] || ICONS.normal;
+    var tip = TYPE_TIP[type] || '';
+    var infoIcon = tip ? '<span class="tag-info" data-tip="' + tip + '">ℹ</span>' : '';
+    return '<span class="in-tag" contenteditable="false">' + icon + TYPE_LABEL[type] + infoIcon + '</span>';
+  }
+
+  // 自动化技能固定执行流程（不可修改，仅可填写参数）
+  var AUTO_STEPS = [
+    '查看表格，读取账号和发帖数据',
+    '遍历表格行，获取每条发帖内容',
+    '进入 Instagram 创建帖子页面',
+    '上传指定图片或视频素材',
+    '添加文案描述和标签信息',
+    '点击发布按钮完成帖子发布',
+    '循环处理下一条数据'
+  ];
+  function fixedStepsHtml(){
+    var title = IS_SCHEME2 ? '🔒 工作流执行步骤（由官方预先设计并训练好的固定流程模版）' : '🔒 自动化执行流程（由官方预先设计并训练好的固定流程模版）';
+    return '<div class="fixed-steps"><div class="fs-head">' + title + '</div><ol>' +
+      AUTO_STEPS.map(function(s){ return '<li>' + s + '</li>'; }).join('') + '</ol></div>';
+  }
+
+  // 提示词模板（{} 为占位参数，保留不填充，由用户补全）
+  var PROMPT_AUTO = '打开 {窗口名称} 窗口，自动化地访问不同的网站，帮助收集不同网站的 cookie，可用于批量养号与环境预热。';
+  var PROMPT_NORMAL =
+'任务：抓取 {平台名称} 竞品销量 Top 10 商品的详细数据\n' +
+'请按顺序严格执行以下步骤：\n' +
+'访问并筛选：打开 {窗口名称} 窗口，打开链接 {竞品店铺链接}，在店铺内寻找并筛选出“销量最高 (Highest Sales / Best selling)”的商品列表。\n' +
+'锁定目标：识别列表中“已售出 (Sold)”数量最高的 10 个商品。\n' +
+'循环进入详情页：依次点击进入这 10 个商品的详细信息页面（Item page）。\n' +
+'提取数据：在每一个商品详情页中，提取以下 4 个信息：1. 标题(Title) 2. 价格(Price) 3. 总销量(Sold count) 4. 详细介绍(Item description 完整文本)。\n' +
+'整理汇总：将这 10 个商品的数据合并整理成一份包含 4 列的表格。\n' +
+'发送报告：任务完成后，将表格发送给我。\n' +
+'防阻断：遇到人机验证码或页面卡顿超过 15 秒，请停止运行并发送“任务失败”通知。';
+
+  var SCRIPT_STEPS_SAVED = [
+    '打开 {窗口名称} 窗口，访问 {竞品店铺链接}',
+    '筛选销量最高 (Best selling) 的商品列表',
+    '依次进入 Top 10 商品详情页',
+    '提取标题、价格、总销量、详细介绍',
+    '整理汇总为表格并发送报告'
+  ];
+
+  var lastChatPrompt = '';
+  var state = { window:'亚马逊店铺A', mode:'chat', pendingPrompt:'' };
+
+  function buildScriptPromptFromChat(source) {
+    source = (source || lastChatPrompt || PROMPT_NORMAL).replace(/\r\n/g, '\n').trim();
+    if (!/\{[^}]+\}/.test(source)) source = PROMPT_NORMAL;
+    return '打开 {窗口名称} 窗口，按以下流程自动执行：\n\n' + source;
+  }
+
+  function fixedStepsHtmlFromSteps(steps, title) {
+    title = title || '🔒 脚本执行步骤（步骤固定，仅可修改参数）';
+    return '<div class="fixed-steps"><div class="fs-head">' + title + '</div><ol>' +
+      steps.map(function(s) { return '<li>' + highlight(s) + '</li>'; }).join('') +
+      '</ol></div>';
+  }
+
+  function fillChatComposerAsScript(promptText, opts) {
+    opts = opts || {};
+    var chatInput = document.getElementById('chat-input');
+    var chatStepsSlot = document.getElementById('chat-fixed-steps-slot');
+    if (!chatInput) return;
+    state.mode = 'auto';
+    var scriptName = opts.name || '竞品销量抓取';
+    var stepsTag = '<span class="in-tag steps-tag" contenteditable="false" title="脚本步骤">📋 ' + scriptName + '</span>';
+    chatInput.innerHTML = inTag('auto') + stepsTag + highlight(promptText);
+    if (chatStepsSlot) {
+      chatStepsSlot.innerHTML = fixedStepsHtmlFromSteps(opts.steps || SCRIPT_STEPS_SAVED);
+    }
+    setTimeout(function() {
+      chatInput.focus();
+      placeCaretAtEnd(chatInput);
+      chatInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 80);
+  }
+
+  function getLastUserPromptFromChat() {
+    var el = document.querySelector('#chat-scroll .msg .msg-body');
+    return el ? el.innerText.replace(/\u00a0/g, ' ').trim() : '';
+  }
+
+  /* ---------- 占位符高亮 ---------- */
+  function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function highlight(text){
+    return escapeHtml(text)
+      .replace(/\{[^}]+\}/g, function(m){ return '<span class="ph">' + m + '</span>'; })
+      .replace(/\n/g, '<br>');
+  }
+
+  /* ---------- 热门技能（收藏 + 查看 + 去使用） ---------- */
+  function renderHotGrid(){
+    document.getElementById('hot-grid').innerHTML = HOT.map(function(s, i){
+      var favStar = s.fav ? '★' : '☆';
+      var tip = TYPE_TIP[s.type] || '';
+      return '<div class="sk-card ' + s.type + '">' +
+        '<div class="sk-head"><div class="plat ' + s.plat + '">' + s.sym + '</div>' +
+          '<div class="sk-title"><div class="t">' + s.title + '</div>' +
+            '<span class="type-tag ' + s.type + '" title="' + tip + '">' + TYPE_LABEL[s.type] + '</span></div></div>' +
+        '<div class="desc">' + s.desc + '</div>' +
+        '<div class="foot">' +
+          '<button class="sk-fav' + (s.fav ? ' active' : '') + '" data-act="fav" data-i="'+i+'">' + favStar + '</button>' +
+          '<div class="foot-actions">' +
+            '<button class="sk-btn view" data-act="view" data-i="'+i+'">查看</button>' +
+            '<button class="sk-btn use primary" data-act="use" data-i="'+i+'">去使用</button>' +
+          '</div></div>' +
+      '</div>';
+    }).join('');
+  }
+  renderHotGrid();
+  document.getElementById('hot-grid').addEventListener('click', function(e){
+    var b = e.target.closest('.sk-fav, .sk-btn'); if (!b) return;
+    var i = +b.dataset.i;
+    if (b.classList.contains('sk-fav')) {
+      HOT[i].fav = !HOT[i].fav; renderHotGrid();
+    } else if (b.dataset.act === 'view') {
+      showDetail(HOT[i], i);
+    } else if (b.dataset.act === 'use') { useSkill(HOT[i].type, HOT[i].title, HOT[i].desc); }
+  });
+
+  /* ---------- 详情弹窗 ---------- */
+  function showDetail(s, i) {
+    var plat = document.getElementById('dt-plat');
+    if (!plat) return;
+    plat.className = 'plat ' + (s.plat || 'green');
+    plat.textContent = s.sym || '◎';
+    document.getElementById('dt-title').textContent = s.title;
+    var tag = document.getElementById('dt-tag');
+    tag.className = 'type-tag ' + (s.type || 'normal');
+    tag.textContent = (TYPE_LABEL && TYPE_LABEL[s.type]) || (s.type === 'auto' ? '脚本' : 'Skills');
+    document.getElementById('dt-desc').textContent = s.desc || '';
+    var body = document.getElementById('dt-body');
+    var html = '';
+    if (s.prompt) {
+      html += '<h4>📝 提示词（Prompt）</h4><div class="prompt-box">' + escapeHtml(s.prompt) + '</div>';
+    } else {
+      html += '<h4>📝 提示词（Prompt）</h4><div class="prompt-box">' + escapeHtml(s.desc || '暂无预设提示词') + '</div>';
+    }
+    if (s.steps && s.steps.length) {
+      html += '<h4>⚡ 固定执行流程</h4><ol class="steps-list">';
+      s.steps.forEach(function(st, si){
+        html += '<li><span class="step-num">' + (si+1) + '</span>' + escapeHtml(st) + '</li>';
+      });
+      html += '</ol>';
+    } else {
+      html += '<h4>⚡ 固定执行流程</h4><p style="color:#9ca3af;font-size:14px">按任务需求动态执行，无固定流程</p>';
+    }
+    body.innerHTML = html;
+    document.getElementById('dt-use-btn').onclick = function(){ closeDetail(); useSkill(s.type, s.title, s.desc); };
+    document.getElementById('detail-overlay').classList.add('show');
+  }
+  function closeDetail() {
+    var el = document.getElementById('detail-overlay');
+    if (el) el.classList.remove('show');
+  }
+  // 点击遮罩关闭弹窗
+  setTimeout(function(){
+    var el = document.getElementById('detail-overlay');
+    if (el) el.addEventListener('click', function(e){ if (e.target === this) closeDetail(); });
+  }, 0);
+
+  /* ---------- 输入框 ---------- */
+  var input = document.getElementById('home-input');
+  var stepsSlot = document.getElementById('fixed-steps-slot');
+  var timerHintSlot = document.getElementById('timer-hint-slot') || (function(){
+    var el = document.createElement('div'); el.id = 'timer-hint-slot';
+    document.querySelector('.composer').insertBefore(el, document.querySelector('.composer .row'));
+    return el;
+  })();
+  // 与 scripts3.html 去使用一致的步骤文案
+  var SCRIPT_USE_STEPS = [
+    '打开指定窗口，加载浏览器环境',
+    '读取任务配置参数',
+    '执行自动化操作',
+    '处理并保存结果数据',
+    '任务完成通知'
+  ];
+  function fillScriptComposer(scriptName, desc) {
+    scriptName = scriptName || '脚本';
+    var autoPrompt = '打开 {窗口名称} 窗口，执行{' + scriptName + '}脚本。自动化地访问不同的网站，帮助收集不同网站的 cookie，可用于批量养号与环境预热。';
+    var stepsText = (desc || '') + '\n\n执行步骤：\n' + SCRIPT_USE_STEPS.map(function(s, i){ return (i + 1) + '. ' + s; }).join('\n');
+    var existingTimerTag = input.querySelector('.in-tag.timer-tag');
+    var timerHtml = existingTimerTag ? existingTimerTag.outerHTML : '';
+    input.innerHTML = inTag('auto') + timerHtml + highlight(autoPrompt);
+    input.style.minHeight = 'auto';
+    stepsSlot.innerHTML = '';
+    var stepsAttr = escapeHtml(stepsText).replace(/"/g, '&quot;');
+    var scriptPh = '<span class="ph ph-script" title="' + stepsAttr + '" contenteditable="false" style="cursor:pointer;background:#eef2ff;color:#4f46e5;border-color:#c7d2fe;position:relative;padding-right:18px">' +
+      escapeHtml(scriptName) +
+      '<span onclick="this.parentElement.remove()" style="position:absolute;top:-4px;right:2px;font-size:10px;color:#6366f1;cursor:pointer">✕</span></span>';
+    input.innerHTML = input.innerHTML.replace('<span class="ph">{' + scriptName + '}</span>', scriptPh);
+    lastChatPrompt = autoPrompt;
+    timerHintSlot.innerHTML =
+      '<div class="timer-hint" style="background:#fef3c7;border-color:#f59e0b;font-size:15px">' +
+      '<span class="th-body" onclick="openQuickTimer()">⏱ 💡 可以为此技能设置定时器，到时间自动运行 → 点击配置</span></div>';
+    var th = timerHintSlot.querySelector('.timer-hint');
+    if (th) th.style.animation = 'pulse-hint 1.5s ease 3';
+  }
+  function useSkill(type, title, desc){
+    state.mode = (type === 'auto') ? 'auto' : 'chat';
+    var existingTimerTag = input.querySelector('.in-tag.timer-tag');
+    var timerHtml = existingTimerTag ? existingTimerTag.outerHTML : '';
+    if (type === 'auto') {
+      fillScriptComposer(title, desc);
+    } else {
+      input.innerHTML = inTag(type) + timerHtml + highlight(PROMPT_NORMAL);
+      stepsSlot.innerHTML = '';
+      input.style.minHeight = '';
+      hideTimerHint();
+    }
+    input.focus();
+    placeCaretAtEnd(input);
+  }
+  function showTimerHint(){
+    if (_htTimer) {
+      timerHintSlot.innerHTML =
+        '<div class="timer-hint" style="background:#e6ffe6;border-color:#b7f5b7;color:#16a34a">' +
+        '<span class="th-body" onclick="openQuickTimer()">⏱ 定时：' + _htTimer.desc + '（点击修改）</span>' +
+        '<span class="th-close" onclick="event.stopPropagation();removeTimer()">✕</span></div>';
+    } else {
+      timerHintSlot.innerHTML =
+        '<div class="timer-hint">' +
+        '<span class="th-body" onclick="openQuickTimer()">⏱ 需要定时执行？点击设置定时器</span></div>';
+    }
+  }
+  function hideTimerHint(){
+    timerHintSlot.innerHTML = '';
+  }
+  function addTimerTagToInput(){
+    if (!_htTimer) return;
+    var old = input.querySelector('.in-tag.timer-tag');
+    if (old) old.remove();
+    var tag = document.createElement('span');
+    tag.className = 'in-tag timer-tag';
+    tag.contentEditable = 'false';
+    tag.innerHTML = '⏱ ' + _htTimer.desc + '<span class="tag-close" onclick="event.stopPropagation();removeTimer()">✕</span>';
+    // 插入到技能标签之后
+    var skillTag = input.querySelector('.in-tag:not(.timer-tag)');
+    if (skillTag && skillTag.parentNode) {
+      skillTag.parentNode.insertBefore(tag, skillTag.nextSibling);
+    } else {
+      input.insertBefore(tag, input.firstChild);
+    }
+  }
+  function removeTimer(){
+    _htTimer = null;
+    var tag = input.querySelector('.in-tag.timer-tag');
+    if (tag) tag.remove();
+    hideTimerHint();
+    toast('定时器已移除');
+  }
+  function getText(){
+    var clone = input.cloneNode(true);
+    var tags = clone.querySelectorAll('.in-tag'); tags.forEach(function(t){ t.remove(); });
+    return (clone.innerText || '').replace(/\u00a0/g,' ').trim();
+  }
+
+  /* ---------- @窗口 / 技能 菜单 ---------- */
+  function popMenu(anchor, html){
+    closeMenu();
+    var m = document.createElement('div');
+    m.className = 'menu-pop'; m.id = 'active-menu'; m.innerHTML = html;
+    document.querySelector('.composer').appendChild(m);
+    var r = anchor.getBoundingClientRect(), cr = document.querySelector('.composer').getBoundingClientRect();
+    m.style.left = (r.left - cr.left) + 'px';
+    m.style.top = (r.top - cr.top - m.offsetHeight - 8) + 'px';
+    return m;
+  }
+  function closeMenu(){ var m = document.getElementById('active-menu'); if (m) m.remove(); }
+  function insertText(t){ input.focus(); document.execCommand('insertText', false, t); }
+  function placeCaretAtEnd(el) {
+    el.focus();
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  function useAction(actionType, prompt) {
+    state.mode = 'chat';
+    input.style.minHeight = '';
+    stepsSlot.innerHTML = '';
+    hideTimerHint();
+    input.innerHTML = inTag(actionType) + highlight(prompt);
+    input.focus();
+    placeCaretAtEnd(input);
+  }
+
+  function openWindowMenu(anchor){
+    var m = popMenu(anchor, '<div class="grp">选择窗口</div>' + WINDOWS.map(function(w){
+      return '<button data-win="' + w + '">🪟 ' + w + '</button>'; }).join(''));
+    m.querySelectorAll('button').forEach(function(b){
+      b.onclick = function(e){ e.stopPropagation(); state.window = b.dataset.win; insertText('@' + b.dataset.win + ' '); closeMenu(); };
+    });
+  }
+  function openSkillMenu(anchor){
+    closeMenu();
+
+    // 左右级联布局：左侧所有项，右侧 hover 展示技能子列表
+    var ITEMS = [];
+    if (IS_SCHEME3) {
+      ITEMS = [
+        { type:'section', label:'调用' },
+        { icon:'', label:'Skills',     sub:'all',         cls:'normal' },
+        { icon:'', label:'脚本',       sub:'auto',        cls:'auto' },
+        { icon:'⏱', label:'定时器',    hint:'',           action:'timer', yellow:true },
+        { type:'section', label:'创建' },
+        { icon:'', label:'Skills',           hint:'',           action:'createSkill' },
+        { icon:'', label:'脚本',             hint:'',           action:'createScript' },
+      ];
+    } else {
+      ITEMS = [
+        { icon:'', label:'技能',        sub:'all',         cls:'normal' },
+        { icon:'', label: IS_SCHEME2 ? '自定义工作流' : '自定义自动化任务', hint:'录制脚本', action:'createTask' },
+        { icon:'', label:'快捷提示词',   hint:'',            action:'quickPrompt' },
+        { sep:true },
+        { icon:'🖼', label:'生成图片',   hint:'',            action:'genImage' },
+        { icon:'🎬', label:'生成视频',   hint:'',            action:'genVideo' },
+        { sep:true },
+        { icon:'⏱', label:'定时器',     hint:'',            action:'timer', yellow:true },
+      ];
+    }
+
+    var leftHtml = '', rightHtml = '';
+    ITEMS.forEach(function(it){
+      if (it.sep) { leftHtml += '<div class="mc-divider"></div>'; return; }
+      if (it.type === 'section') { leftHtml += '<div class="mc-section-title">' + it.label + '</div>'; return; }
+      if (it.sub) {
+        leftHtml += '<div class="mc-item mc-sub-trigger" data-sub="' + it.sub + '" data-cls="' + it.cls + '">' +
+          it.label + '<span class="mc-arrow">▶</span></div>';
+      } else {
+        var cls = 'mc-item mc-action' + (it.yellow ? ' mc-yellow' : '');
+        leftHtml += '<div class="' + cls + '" data-action="' + it.action + '">' +
+          it.icon + ' ' + it.label +
+          (it.hint ? '<span class="mc-hint">' + it.hint + '</span>' : '') + '</div>';
+      }
+    });
+
+    // 右侧面板（默认隐藏，hover 时填充并显示）
+    rightHtml = '<div class="mc-right" id="mc-right"></div>';
+
+    var m = document.createElement('div');
+    m.className = 'menu-pop'; m.id = 'active-menu';
+    m.innerHTML = '<div class="mc-cascade">' +
+      '<div class="mc-left">' + leftHtml + '</div>' + rightHtml + '</div>';
+    // 定位
+    var composer = document.querySelector('.composer');
+    composer.appendChild(m);
+    var r = anchor.getBoundingClientRect(), cr = composer.getBoundingClientRect();
+    m.style.left = (r.left - cr.left) + 'px';
+    // 计算高度并向上展开
+    var menuH = m.offsetHeight;
+    var topPos = r.top - cr.top - menuH - 6;
+    // 如果向上空间不够，向下展开
+    if (topPos < 10) {
+      topPos = r.bottom - cr.top + 6;
+    }
+    m.style.top = topPos + 'px';
+
+    var rightPanel = document.getElementById('mc-right');
+
+    // hover 填充右侧面板
+    m.querySelectorAll('.mc-sub-trigger').forEach(function(el){
+      el.addEventListener('mouseenter', function(){
+        var sub = el.dataset.sub; // 'normal', 'auto', or 'all'
+        var cls = el.dataset.cls;
+        var skillsPage = IS_SCHEME3 ? 'skills.html' : ('skills' + (IS_SCHEME2 ? '2' : '') + '.html' + (IS_SCHEME2 ? '?s=2' : ''));
+
+        var allItems = [];
+        if (sub === 'all') {
+          // 展示全部技能（普通 + 自动化）
+          ['普通技能','自动化技能'].forEach(function(k){
+            (SKILL_MENU[k] || []).forEach(function(s){
+              if (INSTALLED[s]) allItems.push({ name:s, cls: k === '普通技能' ? 'normal' : 'auto' });
+            });
+          });
+        } else {
+          var key = (sub === 'normal' || sub === 'skills') ? '普通技能' : '自动化技能';
+          (SKILL_MENU[key] || []).forEach(function(s){
+            if (INSTALLED[s]) allItems.push({ name:s, cls: (sub === 'normal' || sub === 'skills') ? 'normal' : 'auto' });
+          });
+        }
+        rightPanel.innerHTML =
+          '<div class="mc-group-title"><span>已安装</span>' +
+          '<span class="mc-group-more" onclick="event.stopPropagation();location.href=\'' + skillsPage + '\'">更多技能 →</span></div>' +
+          (allItems.length
+            ? allItems.map(function(item){
+                return '<div class="mc-sub-item" data-cls="' + item.cls + '">' + item.name + '</div>';
+              }).join('')
+            : '<div style="padding:10px 14px;color:#b8bfce;font-size:13px">暂无已安装的技能</div>'
+          );
+        rightPanel.classList.add('show');
+
+        // 点击子项
+        rightPanel.querySelectorAll('.mc-sub-item:not(.mc-more)').forEach(function(item){
+          item.onclick = function(e){
+            e.stopPropagation();
+            useSkill(item.dataset.cls === 'auto' ? 'auto' : 'normal');
+            closeMenu();
+          };
+        });
+      });
+    });
+
+    // 离开左侧分类区域时隐藏右侧（但保留鼠标移入右侧时不隐藏）
+    m.querySelector('.mc-left').addEventListener('mouseleave', function(e){
+      // 只有鼠标真正离开了整个 mc-cascade 才隐藏
+      setTimeout(function(){
+        if (!m.querySelector('.mc-cascade:hover')) {
+          rightPanel.classList.remove('show');
+        }
+      }, 100);
+    });
+
+    // 点击动作项
+    m.querySelectorAll('.mc-action').forEach(function(el){
+      el.addEventListener('click', function(e){
+        e.stopPropagation();
+        var act = el.dataset.action;
+        closeMenu();
+        switch (act) {
+          case 'createTask':
+            useAction('task', IS_SCHEME2 ? '帮我创建一个工作流，步骤：' : '帮我创建一个自动化任务，步骤：');
+            break;
+          case 'createSkill':
+            window._createViewType = 'skills';
+            useAction('task', '帮我创建一个 Skills，需要明确：\n1. 名称与用途\n2. 执行规则\n3. 示例用法');
+            break;
+          case 'createScript':
+            window._createViewType = 'scripts';
+            useAction('task', '帮我创建一个自动化脚本，需要明确：\n1. 脚本名称与用途\n2. 运行窗口\n3. 执行步骤\n4. 预期结果');
+            break;
+          case 'genImage':
+            useAction('image', '生成一张关于…的图片，风格：写实/插画/3D，尺寸：1920×1080');
+            break;
+          case 'genVideo':
+            useAction('video', '生成一个关于…的视频，时长：30秒，描述：');
+            break;
+          case 'quickPrompt':
+            insertText('请帮我分析以下内容并提供优化建议：');
+            break;
+          case 'timer':
+            openQuickTimer();
+            break;
+        }
+      });
+    });
+  }
+  document.getElementById('btn-at').onclick = function(e){ e.stopPropagation(); openWindowMenu(e.currentTarget); };
+  document.getElementById('btn-slash').onclick = function(e){ e.stopPropagation(); openSkillMenu(e.currentTarget); };
+  // 快捷操作「定时器」→ 打开定时器配置
+  document.getElementById('qa-timer').onclick = function(){ openQuickTimer(); };
+  // 聊天对话框按钮
+  document.getElementById('chat-at').onclick = function(e){ e.stopPropagation(); openWindowMenu(e.currentTarget); };
+  document.getElementById('chat-slash').onclick = function(e){ e.stopPropagation(); openSkillMenu(e.currentTarget); };
+  document.getElementById('chat-send').onclick = function(){
+    var chatInput = document.getElementById('chat-input');
+    if (!chatInput) return;
+    var clone = chatInput.cloneNode(true);
+    clone.querySelectorAll('.in-tag').forEach(function(t){ t.remove(); });
+    var text = (clone.innerText || '').replace(/\u00a0/g,' ').trim();
+    if (!text) return;
+    if (window._pendingScript) {
+      window._pendingScript = false;
+      chatInput.innerHTML = '';
+      generateScriptFromChat(text);
+      return;
+    }
+    if (state.mode === 'auto') startAutoRun(text);
+    else startChat(text);
+    chatInput.innerHTML = '';
+    var chatStepsSlot = document.getElementById('chat-fixed-steps-slot');
+    if (chatStepsSlot) chatStepsSlot.innerHTML = '';
+  };
+  input.addEventListener('input', function(){
+    var v = getText();
+    if (v.slice(-1) === '@') openWindowMenu(document.getElementById('btn-at'));
+    else if (v.slice(-1) === '/') openSkillMenu(document.getElementById('btn-slash'));
+  });
+  document.addEventListener('click', closeMenu);
+
+  /* ---------- 发送 ---------- */
+  document.getElementById('home-send').onclick = function(){
+    var text = getText(); if (!text) return;
+    if (window._pendingScript) {
+      window._pendingScript = false;
+      generateScriptFromChat(text);
+      return;
+    }
+    if (state.mode === 'auto') startAutoRun(text);
+    else startChat(text);
+  };
+
+  function nowStr(){
+    var d = new Date(); function p(n){ return (n<10?'0':'')+n; }
+    return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function showChat(title){
+    document.getElementById('home-view').style.display = 'none';
+    document.getElementById('chat-view').classList.add('show');
+    document.getElementById('chat-title').textContent = title;
+  }
+  function userMsg(text, t){
+    return '<div class="msg"><div class="msg-head"><div class="av user">LO</div><div class="who">LoopyLoopy</div><div class="time">' + t + '</div></div>' +
+      '<div class="msg-body">' + highlight(text) + '</div></div>';
+  }
+
+  /* ---------- 自动化脚本 / 工作流 运行流程 ---------- */
+  var WF_LABEL = IS_SCHEME3 ? '脚本' : (IS_SCHEME2 ? '工作流' : '自动化脚本');
+  function startAutoRun(text){
+    var isTaskgen = !!_taskgenInfo;
+    var title = isTaskgen ? (_taskgenInfo.taskName || '自动化流程生成') : 'Cookie 机器人' + WF_LABEL;
+    showChat(title);
+    var t = nowStr();
+    document.getElementById('chat-scroll').innerHTML = userMsg(text, t) +
+      '<div class="msg" id="agent-msg"><div class="msg-head"><div class="av bot"></div><div class="who">Roxy AI Agent</div><div class="time">' + t + '</div></div>' +
+        '<div class="think">思考 0s <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>' +
+        '<div id="agent-content">' + runningCard() + '</div></div>';
+    var steps = [12,34,58,79,100], i = 0;
+    var timer = setInterval(function(){
+      var bar = document.getElementById('run-bar'); if (!bar){ clearInterval(timer); return; }
+      bar.style.width = steps[i] + '%';
+      if (steps[i] >= 100){ clearInterval(timer); setTimeout(finishAutoRun, 700); }
+      i++;
+    }, 850);
+  }
+  function runningCard(){
+    if (_taskgenInfo) {
+      return '<div class="plan-card" style="border-left-color:#f59e0b">' +
+        '<h4>🔄 正在为您生成自动化流程</h4>' +
+        '<div class="lead">生成成功后默认创建为自动化任务</div>' +
+        '<ul class="plan-steps"><li class="done"><span class="check">✓</span>分析技能与任务描述</li>' +
+        '<li><span class="num">2.</span>拆解自动化执行步骤</li>' +
+        '<li><span class="num">3.</span>生成参数配置模板</li>' +
+        '<li><span class="num">4.</span>创建自动化任务</li></ul>' +
+        '<div class="progress-wrap"><div class="progress"><div class="bar" id="run-bar" style="width:8%;transition:width .8s ease"></div></div>' +
+        '<button class="stop-btn"><span></span></button></div><div class="eta">预计需要1~3分钟</div></div>';
+    }
+    return '<div class="plan-card"><h4>Cookie 机器人' + WF_LABEL + '</h4><div class="lead">' + WF_LABEL + '生成计划如下：</div>' +
+      '<ul class="plan-steps">' +
+        '<li class="done"><span class="check">✓</span>打开指定窗口，加载浏览器环境</li>' +
+        '<li><span class="num">2.</span>依次访问目标网站列表</li>' +
+        '<li><span class="num">3.</span>等待页面加载并处理登录态</li>' +
+        '<li><span class="num">4.</span>采集各站点 Cookie 数据</li>' +
+        '<li><span class="num">5.</span>去重与格式校验</li>' +
+        '<li><span class="num">6.</span>保存 Cookie 到本地表格</li>' +
+        '<li><span class="num">7.</span>循环处理下一个网站</li></ul>' +
+      '<div class="progress-wrap"><div class="progress"><div class="bar" id="run-bar" style="width:8%;transition:width .8s ease"></div></div>' +
+        '<button class="stop-btn"><span></span></button></div><div class="eta">预计需要3~5分钟</div></div>';
+  }
+  /** 保存一条已完成的任务记录到 localStorage，供 tasks.html 读取 */
+  function saveCompletedTask(name, desc, windowName) {
+    var tasks = JSON.parse(localStorage.getItem('roxy_auto_tasks') || '[]');
+    tasks.unshift({
+      name: name || '自动化任务',
+      desc: desc || '自动化任务已完成',
+      window: windowName || '默认窗口',
+      st: 'green',
+      label: '运行完成',
+      timer: null,
+      created: new Date().toLocaleString('zh-CN', { hour12: false })
+    });
+    localStorage.setItem('roxy_auto_tasks', JSON.stringify(tasks));
+  }
+
+  function finishAutoRun(){
+    var isTaskgen = !!_taskgenInfo;
+    if (isTaskgen) {
+      var info = _taskgenInfo;
+      _taskgenInfo = null;
+      saveCompletedTask(info.taskName, '由普通技能生成的自动化流程', info.window || '默认窗口');
+      var taskLink = 'tasks.html' + (IS_SCHEME2 ? '?s=2' : '');
+      document.getElementById('agent-content').innerHTML =
+        '<div class="msg-body">✅ 自动化流程已生成成功！</div>' +
+        '<div class="result-card" style="border-left:4px solid #22c55e"><h4>' + info.taskName + '</h4>' +
+        '<div class="desc">已根据您的配置自动创建为自动化任务，可在任务列表中查看和管理。</div>' +
+        '<div class="view"><a href="' + taskLink + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>📋 查看自动化任务</a></div></div>';
+      return;
+    }
+    // 普通自动化运行完成 → 保存任务
+    saveCompletedTask('Cookie 机器人', '自动化地访问不同的网站收集 Cookie', '默认窗口');
+    if (IS_SCHEME3) {
+      document.getElementById('agent-content').innerHTML =
+        '<div class="msg-body">Cookie 机器人' + WF_LABEL + '已完成。</div>' +
+        '<div class="result-card"><h4>Cookie 机器人' + WF_LABEL + '</h4>' +
+          '<div class="desc">自动化地访问不同的网站，帮助收集不同网站的 Cookie，可用于批量养号与环境预热</div>' +
+          '<div class="view"></div></div>' +
+        '<div class="result-card" style="border-left:4px solid #f59e0b;margin-top:12px;background:#fffbe6">' +
+          '<div style="display:flex;align-items:center;gap:12px">' +
+            '<div style="font-size:32px">⏱</div>' +
+            '<div style="flex:1">' +
+              '<div style="font-size:15px;font-weight:700;color:#92400e">设置为定时任务？</div>' +
+              '<div style="font-size:14px;color:#b45309;margin-top:4px">脚本执行效果不错，试试设置为定时任务，下次自动执行，无需手动操作</div>' +
+            '</div>' +
+            '<button class="btn-blue" onclick="openCreateTimer(\'自动化地访问不同的网站，帮助收集不同网站的 Cookie，可用于批量养号与环境预热\',\'亚马逊店铺A\')" style="white-space:nowrap;flex-shrink:0">⏱ 创建定时任务</button>' +
+            '<button class="btn-outline" onclick="this.parentElement.parentElement.remove()" style="flex-shrink:0">稍后</button>' +
+          '</div></div>';
+
+
+    } else {
+      document.getElementById('agent-content').innerHTML =
+        '<div class="msg-body">Cookie 机器人' + WF_LABEL + '已完成。</div>' +
+        '<div class="result-card"><h4>Cookie 机器人' + WF_LABEL + '</h4>' +
+          '<div class="desc">自动化地访问不同的网站，帮助收集不同网站的 Cookie，可用于批量养号与环境预热</div>' +
+          '<div class="view"><a href="' + (IS_SCHEME2 ? 'workflow.html?s=2' : 'tasks.html') + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' + (IS_SCHEME2 ? '查看工作流' : '查看自动化任务') + '</a></div></div>';
+    }
+  }
+
+  /* ---------- 普通技能：正常 AI 对话流程 ---------- */
+  var lastAnswerText = '';
+  function startChat(text){
+    lastChatPrompt = text;
+    showChat('竞品销量数据抓取');
+    var t = nowStr();
+    document.getElementById('chat-scroll').innerHTML = userMsg(text, t) +
+      '<div class="msg" id="agent-msg"><div class="msg-head"><div class="av bot"></div><div class="who">Roxy AI Agent</div><div class="time">' + t + '</div></div>' +
+        '<div class="think" id="think">正在思考…</div><div id="agent-content"></div></div>';
+    setTimeout(renderAnswer, 1400);
+  }
+  function renderAnswer(){
+    var th = document.getElementById('think'); if (th) th.innerHTML = '思考 3s <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>';
+    var rows = '';
+    var goods = ['无线蓝牙耳机 Pro','便携榨汁杯','LED 化妆镜','宠物自动喂食器','折叠手机支架','车载吸尘器','智能体脂秤','桌面小风扇','硅胶保温杯','磁吸充电线'];
+    for (var i=0;i<10;i++){
+      rows += '<tr><td>' + (i+1) + '. ' + goods[i] + '</td><td>$' + (12 + i*3) + '.99</td><td>' + (9800 - i*640) + '</td><td class="mini">高品质材质，热销爆款，含详情页完整卖点描述…</td></tr>';
+    }
+    lastAnswerText = '已完成竞品销量 Top 10 商品数据抓取，整理如下表（标题 / 价格 / 总销量 / 详细介绍）。';
+    document.getElementById('agent-content').innerHTML =
+      '<div class="answer"><p>已按你的要求，从目标店铺筛选“销量最高”的商品并进入详情页提取数据。以下是竞品销量 <b>Top 10</b> 商品明细：</p>' +
+      '<table class="answer-table"><thead><tr><th>标题 (Title)</th><th>价格 (Price)</th><th>总销量 (Sold)</th><th>详细介绍 (Description)</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<p>如需导出为 Excel 或对某个商品做深入分析，可以继续告诉我。</p></div>' +
+      '<div class="answer-actions">' +
+        '<button class="answer-btn" onclick="copyAnswer()">📋 复制内容</button>' +
+        (window._createViewType ? '<button class="answer-btn" onclick="location.href=\'scripts.html\'">📋 查看' + (window._createViewType === 'skills' ? 'Skills' : '脚本') + '</button>' : '') +
+      '</div>';
+    window._createViewType = '';
+  }
+  function saveAsTimer() {
+    // 打开创建定时任务弹窗，预填当前对话描述
+    var desc = lastAnswerText || '定时执行自动化任务';
+    openCreateTimer(desc, '默认窗口');
+  }
+
+  function copyAnswer(){
+    var txt = document.querySelector('.answer') ? document.querySelector('.answer').innerText : lastAnswerText;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ toast('已复制回答内容'); }, function(){ toast('已复制回答内容'); });
+    else toast('已复制回答内容');
+  }
+  function saveAsAuto(){
+    if (IS_SCHEME3) {
+      var source = lastChatPrompt || getLastUserPromptFromChat() || PROMPT_NORMAL;
+      var text = '请根据以下对话过程，生成一个可复用的自动化脚本：\n\n' + source + '\n\n请提取关键步骤，生成结构化的脚本，包含参数占位符如 {窗口名称}、{关键词} 等。';
+      generateScriptFromChat(text);
+      return;
+    }
+    if (IS_SCHEME2) {
+      toast('已保存为工作流，可在「工作流」中查看');
+    } else {
+      toast('已保存为自动化技能，可在「自动化任务」中查看');
+    }
+  }
+
+  function generateScriptFromChat(text) {
+    showChat('保存为脚本');
+    var t = nowStr();
+    document.getElementById('chat-scroll').innerHTML = userMsg(text, t) +
+      '<div class="msg" id="agent-msg"><div class="msg-head"><div class="av bot"></div><div class="who">Roxy AI Agent</div><div class="time">' + t + '</div></div>' +
+      '<div class="think" id="think">正在生成脚本…</div><div id="agent-content">' +
+      '<div class="plan-card" style="border-left-color:#f59e0b"><h4>🔄 AI 正在生成脚本</h4>' +
+      '<div class="lead">自动总结执行过程，生成可复用的脚本</div>' +
+      '<ul class="plan-steps"><li class="done"><span class="check">✓</span>分析对话内容与操作步骤</li>' +
+      '<li><span class="num">2.</span>提取关键执行流程</li>' +
+      '<li><span class="num">3.</span>生成稳定可复用的脚本</li></ul>' +
+      '<div class="progress-wrap"><div class="progress"><div class="bar" id="run-bar" style="width:10%;transition:width .8s ease"></div></div>' +
+      '<button class="stop-btn"><span></span></button></div><div class="eta">预计需要 1~2 分钟</div></div></div></div>';
+    var pct = [15,35,60,85,100], pi = 0;
+    var timer = setInterval(function(){
+      var bar = document.getElementById('run-bar'); if (!bar) { clearInterval(timer); return; }
+      bar.style.width = pct[pi] + '%';
+      var th = document.getElementById('think');
+      if (th) th.textContent = ['分析对话内容…','提取执行步骤…','生成脚本…','验证脚本…','完成'][pi] || '生成中…';
+      if (pct[pi] >= 100) {
+        clearInterval(timer);
+        document.getElementById('agent-content').innerHTML =
+          '<div class="msg-body">✅ 脚本已生成成功！</div>' +
+          '<div class="result-card" style="border-left:4px solid #22c55e"><h4>脚本已保存</h4>' +
+          '<div class="desc">AI 已根据当前 Skills 使用过程生成可复用的自动化脚本。</div>' +
+          '<div class="view"><a href="scripts.html?view=favlist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>📋 查看收藏列表</a></div></div>';
+      }
+      pi++;
+    }, 800);
+  }
+
+  function toast(msg){
+    var el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+    setTimeout(function(){ el.classList.remove('show'); }, 2200);
+  }
+
+  /* ---------- 方案二：右下角工作流浮动入口 ---------- */
+  if (IS_SCHEME2) {
+    var wfFab = document.createElement('a');
+    wfFab.href = 'workflow.html?s=2';
+    wfFab.className = 'wf-fab';
+    wfFab.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h6a3 3 0 0 1 3 3v6"/></svg>工作流';
+    document.body.appendChild(wfFab);
+
+    // 快速操作「自动化」→ 工作流页面
+    var qaAuto = document.getElementById('qa-auto');
+    qaAuto.innerHTML = '<svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>自定义工作流';
+    qaAuto.onclick = function(){ closeMenu(); useAction('task', '帮我创建一个工作流，步骤：'); };
+    qaAuto.style.cursor = 'pointer';
+  }
+
+  
+  /* ---------- 创建定时任务（方案三：脚本运行后直接弹窗） ---------- */
+  var _ctDescFiles = [];
+  function onCtDescFiles(input) {
+    if (!input.files || !input.files.length) return;
+    var added = 0;
+    Array.prototype.forEach.call(input.files, function(f) {
+      if (_ctDescFiles.some(function(x){ return x.name === f.name && x.size === f.size; })) return;
+      _ctDescFiles.push(f);
+      added++;
+    });
+    input.value = '';
+    renderCtDescFiles();
+    if (added) toast('已添加 ' + added + ' 个附件');
+  }
+  function removeCtDescFile(i) {
+    _ctDescFiles.splice(i, 1);
+    renderCtDescFiles();
+  }
+  function renderCtDescFiles() {
+    var el = document.getElementById('ct-desc-files');
+    if (!el) return;
+    el.innerHTML = _ctDescFiles.map(function(f, i) {
+      return '<span class="desc-file-chip"><span title="' + f.name + '">📎 ' + f.name + '</span>' +
+        '<button type="button" onclick="removeCtDescFile(' + i + ')" title="移除">✕</button></span>';
+    }).join('');
+  }
+  function clearCtDescFiles() {
+    _ctDescFiles = [];
+    renderCtDescFiles();
+    var input = document.getElementById('ct-desc-file');
+    if (input) input.value = '';
+  }
+  function openCreateTimer(desc, windowName) {
+    document.getElementById('ct-name').value = '';
+    document.getElementById('ct-desc').value = desc || '';
+    clearCtDescFiles();
+    var sel = document.getElementById('ct-window');
+    sel.innerHTML = '<option value="">请选择窗口</option>' + WINDOWS.map(function(w){ return '<option value="'+w+'">'+w+'</option>'; }).join('');
+    if (windowName) sel.value = windowName;
+    document.getElementById('ct-freq').value = 'daily';
+    document.getElementById('ct-week-wrap').style.display = 'none';
+    document.getElementById('ct-date-wrap').style.display = 'none';
+    document.getElementById('ct-day-wrap').style.display = 'none';
+    document.getElementById('ct-end-wrap').style.display = 'block';
+    document.getElementById('ct-time').value = '09:00';
+    document.getElementById('ct-end').value = '';
+    
+    document.getElementById('ct-overlay').classList.add('show');
+  }
+  function clearCtTimer() { document.getElementById("ct-freq").value = ""; document.getElementById("ct-date-wrap").style.display = "none"; document.getElementById("ct-day-wrap").style.display = "none"; document.getElementById("ct-week-wrap").style.display = "none"; document.getElementById("ct-time").value = ""; document.getElementById("ct-end").value = ""; toast("定时器已重置"); }
+  function onCtFreqChange() {
+    var f = document.getElementById('ct-freq').value;
+    document.getElementById('ct-week-wrap').style.display = f === 'weekly' ? 'block' : 'none';
+    document.getElementById('ct-date-wrap').style.display = f === 'once' ? 'block' : 'none';
+    document.getElementById('ct-day-wrap').style.display = f === 'monthly' ? 'block' : 'none';
+    document.getElementById('ct-end-wrap').style.display = f === 'once' ? 'none' : 'block';
+  }
+  function confirmCreateTimer() {
+    var name = document.getElementById('ct-name').value.trim() || '定时任务';
+    var desc = document.getElementById('ct-desc').value.trim();
+    var window_ = document.getElementById('ct-window').value;
+    if (!window_) { alert('请选择运行窗口'); return; }
+    var freq = document.getElementById('ct-freq').value;
+    var time = document.getElementById('ct-time').value;
+    var week = document.getElementById('ct-week').value;
+    var day = freq === 'once' ? document.getElementById('ct-date').value : document.getElementById('ct-day').value;
+    var endTime = document.getElementById('ct-end').value;
+    var timer = freq ? { freq:freq, time:time, week:week, day:day, endTime:endTime, desc:'' } : null;
+    if (timer) {
+      var d = { once:'只运行一次 '+day+' 号 '+time, daily:'每天 '+time, weekly:'每'+['日','一','二','三','四','五','六'][+week]+' '+time, monthly:'每月 '+day+' 号 '+time };
+      timer.desc = d[freq] || '';
+      if (endTime) timer.desc += ' ～'+endTime.slice(0,10);
+    }
+    // 保存到 localStorage 供 tasks3.html 读取
+    var tasks = JSON.parse(localStorage.getItem('roxy_auto_tasks') || '[]');
+    tasks.unshift({ name:name, desc:desc || '定时自动执行', window:window_, st:'gray', label:'未运行', timer:timer });
+    localStorage.setItem('roxy_auto_tasks', JSON.stringify(tasks));
+    document.getElementById('ct-overlay').classList.remove('show');
+    toast('✅ 定时任务已创建');
+    setTimeout(function(){ location.href = 'tasks.html'; }, 800);
+  }
+  /* ---------- 方案一切除快捷按钮 ---------- */
+  if (!IS_SCHEME2) {
+    var qa = document.getElementById('quick-actions');
+    if (qa) qa.style.display = 'none';
+  }
+
+  /* ---------- 定时器（首页） ---------- */
+  var _htTimer = null; // 当前设置的定时器 { freq, time, day, week, cron, desc }
+
+  function openQuickTimer() {
+    // 预填已有定时器
+    if (_htTimer) {
+      document.getElementById('ht-freq').value = _htTimer.freq || 'daily';
+      if (_htTimer.time) document.getElementById('ht-time').value = _htTimer.time;
+      if (_htTimer.day) document.getElementById('ht-day').value = '' + _htTimer.day;
+      if (_htTimer.date) document.getElementById('ht-date').value = _htTimer.date;
+      if (_htTimer.week) document.getElementById('ht-week').value = '' + _htTimer.week;
+      if (_htTimer.cron) document.getElementById('ht-cron').value = _htTimer.cron;
+    } else {
+      document.getElementById('ht-freq').value = 'daily';
+      document.getElementById('ht-time').value = '09:00';
+    }
+    onHTFreqChange();
+    document.getElementById('ht-overlay').classList.add('show');
+  }
+  function closeHT() { document.getElementById('ht-overlay').classList.remove('show'); }
+
+  function clearHTTimer() { document.getElementById("ht-freq").value = ""; document.getElementById("ht-date-group").style.display = "none"; document.getElementById("ht-day-group").style.display = "none"; document.getElementById("ht-week-group").style.display = "none"; document.getElementById("ht-time").value = ""; document.getElementById("ht-cron").value = ""; document.getElementById("ht-custom-group").style.display = "none"; toast("定时器已重置"); }
+  function onHTFreqChange() {
+    var freq = document.getElementById('ht-freq').value;
+    document.getElementById('ht-date-group').style.display = freq === 'once' ? 'block' : 'none';
+    document.getElementById('ht-day-group').style.display = freq === 'monthly' ? 'block' : 'none';
+    document.getElementById('ht-week-group').style.display = freq === 'weekly' ? 'block' : 'none';
+    document.getElementById('ht-custom-group').style.display = freq === 'custom' ? 'block' : 'none';
+    document.getElementById('ht-time-group').style.display = freq === 'custom' ? 'none' : 'block';
+      document.getElementById('ht-date-group').style.display = freq === 'once' ? 'block' : 'none';
+    document.getElementById('ht-day-group').style.display = freq === 'monthly' ? 'block' : 'none';
+  }
+
+  function saveHT() {
+    var freq = document.getElementById('ht-freq').value;
+    var time = document.getElementById('ht-time').value;
+    var day = document.getElementById('ht-day').value;
+    var dateVal = document.getElementById('ht-date').value;
+    var week = document.getElementById('ht-week').value;
+    var cron = document.getElementById('ht-cron').value;
+
+    var desc = '';
+    switch (freq) {
+      case 'once': desc = '只运行一次 ' + dateVal + ' ' + time; break;
+      case 'hourly': desc = '每小时'; break;
+      case 'daily': desc = '每天 ' + time; break;
+      case 'weekly': desc = '每' + ['日','一','二','三','四','五','六'][+week] + ' ' + time; break;
+      case 'monthly': desc = '每月 ' + day + ' 号 ' + time; break;
+      case 'custom': desc = 'Cron: ' + cron; break;
+    }
+    _htTimer = { freq: freq, time: time, day: day, week: week, cron: cron, date: dateVal, desc: desc };
+    closeHT();
+    // 在输入框添加定时器标签
+    addTimerTagToInput();
+    // 更新提示区域
+    showTimerHint();
+    toast('⏱ 定时器已设置：' + desc);
+  }
+
+  /* ---------- 任务生成模式（taskgen）标记 ---------- */
+  var _taskgenInfo = null; // { taskName, window, timer }
+
+  /* ---------- 来自「去使用」的提示词回填 ---------- */
+  (function(){
+    var q = new URLSearchParams(location.search);
+    var p = q.get('prompt');
+    var mode = q.get('mode') || 'chat';
+
+    // 特殊模式：taskgen（从普通技能生成自动化流程 → 使用自动化运行流程）
+    if (mode === 'taskgen' && p) {
+      var taskName = q.get('taskname') || '自动化任务';
+      var window_ = q.get('window') || '';
+      // 读取定时器参数
+      var timerInfo = null;
+      var tf = q.get('tf');
+      if (tf) {
+        timerInfo = {
+          freq: tf, time: q.get('tt') || '09:00',
+          week: q.get('tw') || '1', day: q.get('td') || '1',
+          endTime: q.get('te') || ''
+        };
+      }
+      _taskgenInfo = { taskName: taskName, window: window_, timer: timerInfo };
+
+      // 使用 auto 模式（复用自动化流程界面）
+      state.mode = 'auto';
+      input.innerHTML = inTag('auto') + highlight(p);
+      stepsSlot.innerHTML = fixedStepsHtml();
+      hideTimerHint();
+
+      // 自动发送 → 触发 startAutoRun
+      setTimeout(function(){
+        document.getElementById('home-send').click();
+      }, 500);
+      return;
+    }
+
+    if (p){
+      state.mode = mode;
+      var type = (mode === 'auto') ? 'auto' : 'normal';
+      lastChatPrompt = p;
+      if (type === 'auto') {
+        var sn = q.get('script') || '';
+        var st = q.get('steps') || '';
+        var tag = inTag(type);
+        input.innerHTML = tag + highlight(p);
+        input.style.minHeight = 'auto';
+        // 高亮参数 + 脚本名（不同颜色，带删除按钮）
+        if (sn) {
+          var html = input.innerHTML;
+          // 将 {脚本名} 的 .ph 高亮替换为不同颜色的脚本标签（带删除）
+          var scriptPh = '<span class="ph ph-script" title="' + st + '" contenteditable="false" style="cursor:pointer;background:#eef2ff;color:#4f46e5;border-color:#c7d2fe;position:relative;padding-right:18px">' + sn + '<span onclick="this.parentElement.remove()" style="position:absolute;top:-4px;right:2px;font-size:10px;color:#6366f1;cursor:pointer">✕</span></span>';
+          html = html.replace('<span class="ph">{' + sn + '}</span>', scriptPh);
+          input.innerHTML = html;
+        }
+      } else {
+        var customTag = q.get('tag') || '';
+        var tagType = customTag === 'createScript' ? 'createScript' : type;
+        input.innerHTML = inTag(tagType) + highlight(p);
+        stepsSlot.innerHTML = '';
+      }
+      // 仅自动化技能显示定时器提示
+      if (type === 'auto') {
+        if (q.get('timer') === '1') {
+          timerHintSlot.innerHTML =
+            '<div class="timer-hint" style="background:#fef3c7;border-color:#f59e0b;font-size:15px">' +
+            '<span class="th-body" onclick="openQuickTimer()">⏱ 💡 可以为此技能设置定时器，到时间自动运行 → 点击配置</span></div>';
+          var th = timerHintSlot.querySelector('.timer-hint');
+          if (th) th.style.animation = 'pulse-hint 1.5s ease 3';
+        } else {
+          showTimerHint();
+        }
+      } else {
+        hideTimerHint();
+      }
+      setTimeout(function(){ input.focus(); placeCaretAtEnd(input); }, 50);
+    }
+  })();
+</script>
+
+<!-- 详情弹窗 -->
+<div class="overlay detail-overlay" id="detail-overlay">
+  <div class="overlay-panel">
+    <div class="overlay-head" style="display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-shrink:0">
+      <div class="plat" id="dt-plat" style="width:36px;height:36px;font-size:18px"></div>
+      <div>
+        <div class="t" id="dt-title" style="font-size:20px;font-weight:800"></div>
+        <span class="type-tag" id="dt-tag" style="margin-top:4px"></span>
+      </div>
+    </div>
+    <div class="sub" id="dt-desc" style="flex-shrink:0;margin-bottom:8px"></div>
+    <div class="overlay-actions" style="flex-shrink:0;padding-bottom:14px;gap:8px;justify-content:flex-start">
+      <button class="sk-btn use primary" id="dt-use-btn">💬 去使用</button>
+      <button class="sk-btn view" onclick="closeDetail()">关闭</button>
+    </div>
+    <div class="detail-body" id="dt-body"></div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roxy AI Agent · 定时任务</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .timer-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; color: #f59e0b; font-weight: 600;
+    background: #fff8e5; padding: 2px 10px; border-radius: 6px; cursor: default;
+  }
+  .timer-badge.active { background: #e6ffe6; color: #16a34a; }
+  .timer-badge.setable { cursor: pointer; color: #d4d8e0; }
+  .timer-badge.setable:hover { background: #fef3c7; color: #f59e0b; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,.35); display: none;
+    align-items: center; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .overlay-panel {
+    background: #fff; border-radius: 18px; width: 580px; max-height: 80vh;
+    padding: 32px 36px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .overlay-panel h3 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  .overlay-panel .sub { color: var(--text-sub); font-size: 15px; margin-bottom: 20px; }
+
+  .skill-pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .skill-pick-card {
+    border: 2px solid #eef0f5; border-radius: 12px; padding: 16px;
+    cursor: pointer; transition: border-color .15s; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .skill-pick-card:hover { border-color: #c7d2fe; }
+  .skill-pick-card.selected { border-color: var(--blue); background: #f0f6ff; }
+  .skill-pick-card .plat { width: 34px; height: 34px; border-radius: 9px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; background: #fff; border: 1px solid #eef0f5; }
+  .skill-pick-card .info { flex: 1; }
+  .skill-pick-card .info .t { font-size: 15px; font-weight: 700; }
+  .skill-pick-card .info .tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 5px; margin-top: 4px; display: inline-block; }
+  .tag.normal { background: #eef2ff; color: #6366f1; }
+  .tag.auto { background: #fff2e5; color: #f59e0b; }
+  .tag.upload { background: #e8f5e9; color: #2e7d32; }
+
+  .pick-tabs {
+    display: flex; gap: 6px; margin-bottom: 12px;
+    background: #eef1f8; padding: 4px; border-radius: 10px;
+  }
+  .pick-tabs button {
+    flex: 1; border: none; background: transparent; cursor: pointer;
+    padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; color: #6b7280;
+  }
+  .pick-tabs button.active { background: #fff; color: var(--text); box-shadow: 0 2px 6px rgba(80,90,160,.08); }
+
+  .timer-config { display: flex; flex-direction: column; gap: 16px; }
+  .timer-config label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+  .timer-config select, .timer-config input {
+    width: 100%; border: 1px solid #e2e6f0; border-radius: 10px; padding: 11px 14px;
+    font-size: 15px; font-family: inherit; background: #fff; color: #374151;
+  }
+  .timer-config .row2 { display: flex; gap: 12px; }
+  .timer-config .row2 > * { flex: 1; }
+  .timer-config .cron-hint { font-size: 13px; color: var(--text-mute); margin-top: 4px; }
+
+  .timer-info {
+    background: #f6f7fa; border-radius: 10px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px; font-size: 15px;
+  }
+  .timer-info .label { color: var(--text-sub); }
+  .timer-info .val { font-weight: 600; color: #374151; }
+  .timer-info .clear-btn { margin-left: auto; color: #ef4444; cursor: pointer; font-weight: 600; font-size: 14px; }
+
+  .overlay-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: auto; padding-top: 16px; }
+
+  /* 参数配置弹窗 */
+  .param-config { display: flex; flex-direction: column; gap: 16px; }
+  .param-config label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+  .param-config label .opt { font-weight: 400; color: #b8bfce; font-size: 13px; }
+  .param-config select, .param-config input {
+    width: 100%; border: 1px solid #e2e6f0; border-radius: 10px; padding: 11px 14px;
+    font-size: 15px; font-family: inherit; background: #fff; color: #374151;
+  }
+  .param-config .row3 { display: flex; gap: 10px; align-items: center; }
+.param-config .chk-row { display: flex; align-items: center; gap: 10px; }
+  .add-skills-btn { font-size: 13px; font-weight: 600; color: #3b82f6; cursor: pointer; }
+  .add-skills-btn:hover { color: #2563eb; text-decoration: underline; }
+  .desc-box {
+    border: 1px solid #e2e6f0; border-radius: 10px; background: #fff; overflow: hidden;
+  }
+  .desc-box textarea {
+    min-height: 90px; resize: vertical; width: 100%; border: none; border-radius: 0;
+    padding: 11px 14px 4px; font-size: 15px; font-family: inherit; background: #fff; color: #374151;
+    outline: none; display: block; box-sizing: border-box;
+  }
+  .desc-box-bar {
+    display: flex; align-items: center; gap: 8px; padding: 6px 10px 10px; flex-wrap: wrap;
+  }
+  .desc-box .add-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e6e9f2;
+    background: #fff; font-size: 20px; color: #6b7280; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0; line-height: 1;
+  }
+  .desc-box .add-btn:hover { background: #f5f7fb; color: #374151; }
+  .desc-file-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .desc-file-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 600; color: #4b5563; background: #f3f5fa;
+    border: 1px solid #e6e9f2; border-radius: 6px; padding: 3px 8px; max-width: 180px;
+  }
+  .desc-file-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .desc-file-chip button {
+    border: none; background: transparent; color: #9ca3af; cursor: pointer;
+    font-size: 12px; padding: 0; line-height: 1;
+  }
+  .desc-file-chip button:hover { color: #ef4444; }
+  .param-config .chk-row input[type=checkbox] { width: 18px; height: 18px; }
+  .op-btn-run, .op-btn-edit, .op-btn-del {
+    width: 28px; height: 28px; border: none; background: transparent;
+    cursor: pointer; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 18px; color: #9ca3af;
+    transition: color .15s; border-radius: 6px;
+  }
+  .op-btn-run:hover { color: #22c55e; background: #f0fdf4; }
+  .op-btn-edit:hover { color: #3b82f6; background: #eff6ff; }
+  .op-btn-del:hover { color: #ef4444; background: #fef2f2; }
+  .op-btn-log { width: 28px; height: 28px; border: none; background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; color: #9ca3af; transition: color .15s; border-radius: 6px; }
+  .op-btn-log:hover { color: #8b5cf6; background: #f5f3ff; }
+.timer-cell { display:inline-flex; align-items:center; gap:10px; white-space:nowrap; }
+.timer-switch {
+    display: inline-block; width: 40px; height: 22px; border-radius: 999px;
+    background: #22c55e; position: relative; cursor: pointer; vertical-align: middle;
+    transition: background .2s ease; flex: 0 0 auto;
+  }
+  .timer-switch::after {
+    content: ""; position: absolute; top: 2px; left: 20px;
+    width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15); transition: left .2s ease;
+  }
+  .timer-switch.off { background: #d1d5db; }
+  .timer-switch.off::after { left: 2px; }
+  .timer-switch:hover { filter: brightness(0.95); }
+.op-more-wrap { position:relative; display:inline-flex; }
+.op-btn-more { width:28px;height:28px;border:none;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:18px;color:#9ca3af;border-radius:6px;transition:color .15s; }
+.op-btn-more:hover { background:#f0f2f8; color:#374151; }
+  .records-empty { text-align: center; padding: 48px 20px; color: #9ca3af; font-size: 14px; }
+  .row-chk { width: 16px; height: 16px; cursor: pointer; vertical-align: middle; }
+  #batch-bar { display: none; }
+
+  /* 运行记录 · 产出摘要 */
+  .out-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 220px; }
+  .out-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px; white-space: nowrap;
+  }
+  .out-badge.text { background: #eef2ff; color: #6366f1; }
+  .out-badge.file { background: #ecfdf5; color: #059669; }
+  .out-badge.none { background: #f3f4f6; color: #9ca3af; font-weight: 500; }
+  .out-badge.fail { background: #fef2f2; color: #dc2626; }
+  .out-summary {
+    font-size: 12px; color: #6b7280; margin-top: 4px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px;
+  }
+  .btn-view-run {
+    border: 1px solid #e2e6f0; background: #fff; color: #374151;
+    font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 8px;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .btn-view-run:hover { border-color: #c7d2fe; color: var(--blue); background: #f0f6ff; }
+
+  /* 运行详情抽屉 */
+  .run-drawer-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,.25); display: none;
+  }
+  .run-drawer-overlay.show { display: block; }
+  .run-drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 201;
+    width: 480px; max-width: 92vw; background: #fff;
+    box-shadow: -8px 0 40px rgba(0,0,0,.12);
+    display: flex; flex-direction: column;
+    transform: translateX(100%); transition: transform .28s ease;
+  }
+  .run-drawer-overlay.show .run-drawer { transform: translateX(0); }
+  .run-drawer-head {
+    padding: 24px 28px 16px; border-bottom: 1px solid #eef0f5; flex-shrink: 0;
+  }
+  .run-drawer-head .top { display: flex; align-items: flex-start; gap: 12px; }
+  .run-drawer-head h3 { font-size: 18px; font-weight: 800; flex: 1; margin: 0; line-height: 1.4; }
+  .run-drawer-close {
+    width: 32px; height: 32px; border: none; background: #f3f4f6; border-radius: 8px;
+    cursor: pointer; font-size: 18px; color: #6b7280; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .run-drawer-close:hover { background: #e5e7eb; color: #374151; }
+  .run-drawer-meta {
+    display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px;
+    font-size: 13px; color: #6b7280;
+  }
+  .run-drawer-meta .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #374151; }
+  .run-drawer-tabs {
+    display: flex; gap: 4px; padding: 12px 28px 0; border-bottom: 1px solid #eef0f5; flex-shrink: 0;
+  }
+  .run-drawer-tabs button {
+    border: none; background: transparent; cursor: pointer;
+    padding: 10px 16px; font-size: 14px; font-weight: 600; color: #9ca3af;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .run-drawer-tabs button.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .run-drawer-body { flex: 1; overflow-y: auto; padding: 20px 28px 28px; }
+  .run-section { margin-bottom: 20px; }
+  .run-section-title { font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 10px; }
+  .run-text-block {
+    background: #f8f9fc; border-radius: 12px; padding: 16px 18px;
+    font-size: 14px; line-height: 1.7; color: #4b5563; white-space: pre-wrap;
+  }
+  .run-file-list { display: flex; flex-direction: column; gap: 10px; }
+  .run-file-item {
+    display: flex; align-items: center; gap: 12px;
+    background: #f8f9fc; border-radius: 12px; padding: 14px 16px;
+    border: 1px solid #eef0f5;
+  }
+  .run-file-icon {
+    width: 40px; height: 40px; border-radius: 10px; background: #fff;
+    border: 1px solid #e2e6f0; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .run-file-info { flex: 1; min-width: 0; }
+  .run-file-info .fname { font-size: 14px; font-weight: 700; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .run-file-info .fmeta { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+  .run-file-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .run-file-actions button {
+    border: 1px solid #e2e6f0; background: #fff; border-radius: 8px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer;
+  }
+  .run-file-actions button:hover { border-color: var(--blue); color: var(--blue); }
+  .run-empty {
+    text-align: center; padding: 40px 20px; color: #9ca3af;
+  }
+  .run-empty .icon { font-size: 36px; margin-bottom: 10px; opacity: .6; }
+  .run-empty .msg { font-size: 14px; line-height: 1.6; }
+  .run-log-block {
+    background: #1a1b2e; color: #c8c8dc; border-radius: 12px; padding: 16px 18px;
+    font-size: 12px; line-height: 1.8; font-family: ui-monospace, monospace; white-space: pre-wrap;
+  }
+
+  /* 单任务运行记录抽屉（列表） */
+  .task-records-drawer { width: 560px; }
+  .tr-list { display: flex; flex-direction: column; gap: 10px; }
+  .tr-item {
+    border: 1px solid #eef0f5; border-radius: 12px; padding: 14px 16px;
+    background: #fff; transition: border-color .15s, background .15s;
+  }
+  .tr-item:hover { border-color: #c7d2fe; background: #fafbff; }
+  .tr-item-head {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .tr-item-head .times { font-size: 14px; font-weight: 700; color: #374151; }
+  .tr-item-head .time-range { font-size: 12px; color: #9ca3af; margin-left: auto; }
+  .tr-item-foot {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 10px;
+  }
+  .tr-item-foot .out-badges { max-width: none; }
+  .tr-item-foot .out-summary { max-width: 280px; }
+  .tr-item-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-download-run {
+    border: 1px solid #e2e6f0; background: #fff; color: #374151;
+    font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 8px;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .btn-download-run:hover { border-color: #a7f3d0; color: #059669; background: #ecfdf5; }
+  .records-log-cell {
+    max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 13px; color: #6b7280; cursor: pointer;
+  }
+  .records-log-cell:hover { color: var(--blue); }
+  #task-records-overlay { z-index: 1200; }
+  #run-drawer-overlay { z-index: 1300; }
+  .run-drawer-overlay.show { display: block; visibility: visible; opacity: 1; pointer-events: auto; }
+  .run-drawer-overlay { visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  .task-records-drawer.run-drawer,
+  #run-drawer.run-drawer { pointer-events: auto; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="sidebar-root" data-active="tasks"></div>
+
+  <main class="main">
+    <!-- ====== 任务列表 ====== -->
+    <section id="view-tasks">
+      <div class="page-head">
+        <div class="titles">
+          <h2 id="task-title">任务列表</h2>
+          <p>通过预设触发时间，自动运行 Skills 、脚本或自定义任务，完成网页重复工作。</p>
+        </div>
+        <div class="actions">
+          <button class="btn-blue" onclick="openCreateTask()"><span style="font-size:18px;line-height:1">＋</span> 创建任务</button>
+          <button class="btn-outline" onclick="chatCreateTimer()" style="color:#f59e0b">💬 去Agent中创建任务</button>
+          <button class="btn-outline" id="btn-records" onclick="showAllRecords()">全部运行记录</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th><span class="chk"></span></th>
+              <th>任务名称</th><th>运行窗口</th>
+              <th>定时器</th><th>当前任务状态</th><th>上次运行时间</th><th>下次运行时间</th><th>创建时间</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="task-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ====== 运行窗口 ====== -->
+    <section id="view-windows" hidden>
+      <div class="page-head">
+        <button class="back-btn" onclick="showView('tasks')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+        <div class="titles"><h2>运行窗口</h2><p>任务内运行的窗口</p></div>
+        <div class="actions"><button class="btn-blue">添加窗口</button></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th><span class="chk"></span></th><th>窗口编号</th><th>窗口名称</th><th>项目</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td><span class="chk"></span></td><td>LYJ-1</td><td>FB-2628809010</td><td><span class="chip">默认项目</span></td><td><span class="link-cell">移除</span></td></tr>
+            <tr><td><span class="chk"></span></td><td>LYJ-2</td><td>亚马逊店铺1</td><td><span class="chip">默认项目</span></td><td><span class="link-cell">移除</span></td></tr>
+            <tr><td><span class="chk"></span></td><td>LYJ-3</td><td>亚马逊店铺2</td><td><span class="chip">默认项目</span></td><td><span class="link-cell">移除</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ====== 运行记录 ====== -->
+    <section id="view-records" hidden>
+      <div class="page-head">
+        <button class="back-btn" onclick="showView('tasks')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+        <div class="titles"><h2 id="records-title">全部运行记录</h2><p id="records-sub">所有定时任务的历史运行记录与产出，按时间倒序展示。</p></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th><span class="chk"></span></th><th class="records-col-task">任务名称</th><th>运行窗口</th><th>运行次数</th><th>定时</th><th>运行状态</th><th>运行时间</th><th>完成时间</th><th>产出摘要</th><th>日志</th></tr></thead>
+          <tbody id="record-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ====== 行操作菜单 ====== -->
+<div class="ctx-menu" id="ctx" hidden>
+  <button onclick="event.stopPropagation();ctxAction('rename')">✎ 任务重命名</button>
+  <button onclick="event.stopPropagation();ctxAction('windows')">▭ 编辑运行窗口</button>
+  <button onclick="event.stopPropagation();ctxAction('records')">▭ 任务运行记录</button>
+  <button onclick="event.stopPropagation();ctxAction('timer')">⏱ 定时器</button>
+  <button class="danger" onclick="event.stopPropagation();ctxAction('delete')">🗑 删除任务</button>
+</div>
+
+<!-- ====== 创建定时任务 ====== -->
+<div class="overlay" id="param-overlay">
+  <div class="overlay-panel">
+    <div class="overlay-body">
+    <h3>创建定时任务</h3>
+    <div class="sub">配置定时运行参数，自动执行 Skills、脚本或自定义任务。</div>
+    <div class="param-config">
+      <div>
+        <label>任务名称 <span class="opt">（选填）</span></label>
+        <input id="param-name" placeholder="例如：每日竞品数据抓取">
+      </div>
+      <div>
+        <label style="display:flex;align-items:center;justify-content:space-between">
+          任务描述 <span class="opt">（必填）</span>
+          <span class="add-skills-btn" onclick="openPickSkills()">+ 添加Skills/脚本</span>
+        </label>
+        <div class="desc-box">
+          <textarea id="param-desc" placeholder="描述这个定时任务需要做什么…"></textarea>
+          <div class="desc-box-bar">
+            <button type="button" class="add-btn" title="上传文件" onclick="document.getElementById('param-desc-file').click()">+</button>
+            <input type="file" id="param-desc-file" multiple hidden onchange="onParamDescFiles(this)">
+            <div class="desc-file-chips" id="param-desc-files"></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <label>选择窗口 <span class="opt">（必填）</span></label>
+        <select id="param-window">
+          <option value="">请选择窗口</option>
+        </select>
+      </div>
+      <div style="background:#f8f9fc;border-radius:12px;padding:14px 16px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:16px;font-weight:800;color:#374151">⏱ 定时器</span>
+          <span id="param-timer-toggle" class="clear-timer-btn" onclick="toggleParamTimer()">+ 添加定时器</span>
+        </div>
+        <div id="param-timer-body" style="display:none;margin-top:12px">
+          <div style="font-size:14px;font-weight:600;color:#374151;margin-bottom:6px">执行频率与时间</div>
+          <div class="row3" id="param-timer-detail">
+            <select id="param-timer-freq" onchange="onParamTimerChange()" style="flex:0 0 110px">
+              <option value="once">只运行一次</option>
+              <option value="daily" selected>每天</option>
+              <option value="weekly">每周</option>
+              <option value="monthly">每月</option>
+            </select>
+            <div id="param-timer-week" style="display:none;flex:1">
+              <select id="param-timer-week-val" style="width:100%">
+                <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+                <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option>
+                <option value="0">周日</option>
+              </select>
+            </div>
+            <div id="param-timer-date" style="display:none;flex:1">
+              <input type="date" id="param-timer-date-val" style="width:100%">
+            </div>
+            <div id="param-timer-day" style="display:none;flex:1">
+              <select id="param-timer-day-val" style="width:100%">
+                <option value="1">1 号</option><option value="2">2 号</option><option value="3">3 号</option>
+                <option value="5">5 号</option><option value="10">10 号</option><option value="15">15 号</option>
+                <option value="20">20 号</option><option value="25">25 号</option><option value="28">28 号</option>
+              </select>
+            </div>
+            <div style="flex:1">
+              <input type="time" id="param-timer-time" value="09:00" style="width:100%">
+            </div>
+          </div>
+          <div id="param-timer-end-wrap" style="margin-top:12px">
+            <label style="font-size:14px;font-weight:600;color:#374151;display:block;margin-bottom:4px">结束时间 <span class="tag-info" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;color:#94a3b8;cursor:help;background:#eef0f5;vertical-align:middle" title="设置定时器自动停止的时间，到达该时间后定时任务将不再执行">ℹ</span> <span style="font-weight:400;color:#b8bfce;font-size:13px">（选填）</span></label>
+            <input type="datetime-local" id="param-timer-end">
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+    <div class="overlay-actions">
+      <button class="btn-outline" onclick="closeParam()">取消</button>
+      <button class="btn-blue" onclick="confirmParam()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 参数配置弹窗（普通技能 → 生成自动化流程） ====== -->
+<div class="overlay" id="param-normal-overlay">
+  <div class="overlay-panel">
+    <h3>从普通技能生成自动化流程</h3>
+    <div class="sub">配置参数后，系统将自动生成自动化流程并创建任务。</div>
+    <div class="param-config">
+      <div>
+        <label>任务名称 <span class="opt">（选填）</span></label>
+        <input id="param-n-name" placeholder="留空则使用技能名称">
+      </div>
+      <div>
+        <label>选择窗口 <span class="opt">（必填）</span></label>
+        <select id="param-n-window"><option value="">请选择窗口</option></select>
+      </div>
+      <div>
+        <label>定时器 <span class="opt">（选填）</span></label>
+        <select id="param-n-timer-freq" onchange="onParamNTimerChange()">
+          <option value="once">只运行一次</option>
+          <option value="daily">每天</option>
+          <option value="weekly">每周</option>
+          <option value="monthly">每月</option>
+        </select>
+      </div>
+      <div class="row2" id="param-n-timer-detail" style="display:none">
+        <div id="param-n-timer-week" style="display:none">
+          <label>星期</label>
+          <select id="param-n-timer-week-val">
+            <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+            <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option>
+            <option value="0">周日</option>
+          </select>
+        </div>
+        <div id="param-n-timer-day" style="display:none">
+          <label>日期</label>
+          <select id="param-n-timer-day-val">
+            <option value="1">1 号</option><option value="5">5 号</option><option value="10">10 号</option>
+            <option value="15">15 号</option><option value="20">20 号</option><option value="28">28 号</option>
+          </select>
+        </div>
+        <div>
+          <label>时间</label>
+          <input type="time" id="param-n-timer-time" value="09:00">
+        </div>
+      </div>
+      <div>
+        <label>结束时间 <span class="tag-info" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;color:#94a3b8;cursor:help;background:#eef0f5;vertical-align:middle" title="设置定时器自动停止的时间，到达该时间后定时任务将不再执行">ℹ</span> <span class="opt">（选填）</span></label>
+        <input type="datetime-local" id="param-n-timer-end">
+      </div>
+    </div>
+    <div class="overlay-actions">
+      <button class="btn-outline" onclick="closeParamNormal()">取消</button>
+      <button class="btn-blue" onclick="confirmParamNormal()">创建并生成</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 定时器配置弹窗 ====== -->
+<div class="overlay" id="timer-overlay">
+  <div class="overlay-panel">
+    <h3>⏱ 定时器设置</h3>
+    <div class="sub">设置任务的自动执行时间，支持重复执行。</div>
+    <div class="timer-config">
+      <div>
+        <label>频率</label>
+        <select id="timer-freq" onchange="onTimerFreqChange()">
+          <option value="once">只运行一次</option>
+          <option value="daily">每天</option>
+          <option value="weekly">每周</option>
+          <option value="monthly">每月</option>
+          <option value="custom">自定义 (Cron 表达式)</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div id="timer-date-group" style="display:none">
+          <label>执行日期</label>
+          <input type="date" id="timer-date">
+        </div>
+        <div id="timer-day-group" style="display:none">
+          <label>日期</label>
+          <select id="timer-day">
+            <option value="1">1 号</option><option value="5">5 号</option><option value="10">10 号</option>
+            <option value="15">15 号</option><option value="20">20 号</option><option value="28">28 号</option>
+          </select>
+        </div>
+        <div id="timer-week-group" style="display:none">
+          <label>星期</label>
+          <select id="timer-week">
+            <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+            <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option>
+            <option value="0">周日</option>
+          </select>
+        </div>
+        <div>
+          <label>时间</label>
+          <input type="time" id="timer-time" value="09:00">
+        </div>
+      </div>
+      <div id="timer-custom-group" style="display:none">
+        <label>Cron 表达式</label>
+        <input id="timer-cron" placeholder="例如：0 9 * * 1-5（工作日每天 9 点）" value="0 9 * * *">
+        <div class="cron-hint">分 时 日 月 周  —  例如「0 9 * * 1-5」= 工作日 9:00</div>
+      </div>
+      <div>
+        <label>结束时间 <span class="opt" style="font-weight:400;color:#b8bfce;font-size:13px">（选填）</span></label>
+        <input type="datetime-local" id="timer-end">
+      </div>
+      <div id="timer-current" class="timer-info" style="display:none">
+        <span>⏱</span>
+        <span class="label">当前定时：</span>
+        <span class="val" id="timer-current-text"></span>
+        <span class="clear-btn" onclick="clearTimer()">重置</span>
+      </div>
+    </div>
+    <div class="overlay-actions">
+      <button class="btn-outline" onclick="closeTimer()">取消</button>
+      <button class="btn-blue" onclick="saveTimer()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 单任务运行记录抽屉 ====== -->
+<div class="run-drawer-overlay" id="task-records-overlay" onclick="if(event.target===this)closeTaskRecords()">
+  <div class="run-drawer task-records-drawer" id="task-records-drawer" onclick="event.stopPropagation()">
+    <div class="run-drawer-head">
+      <div class="top">
+        <h3 id="tr-title">运行记录</h3>
+        <button class="run-drawer-close" onclick="closeTaskRecords()" title="关闭">×</button>
+      </div>
+      <div class="run-drawer-meta">
+        <span id="tr-count">共 0 次运行</span>
+        <span id="tr-timer"></span>
+      </div>
+    </div>
+    <div class="run-drawer-body" id="tr-body"></div>
+  </div>
+</div>
+
+<!-- ====== 运行详情抽屉 ====== -->
+<div class="run-drawer-overlay" id="run-drawer-overlay" onclick="if(event.target===this)closeRunDetail()">
+  <div class="run-drawer" id="run-drawer" onclick="event.stopPropagation()">
+    <div class="run-drawer-head">
+      <div class="top">
+        <h3 id="rd-title">运行详情</h3>
+        <button class="run-drawer-close" onclick="closeRunDetail()" title="关闭">×</button>
+      </div>
+      <div class="run-drawer-meta">
+        <span class="status"><span class="dot" id="rd-dot"></span><span id="rd-status">运行完成</span></span>
+        <span id="rd-times">第 1 次</span>
+        <span id="rd-time">2026/07/06 09:00–09:02</span>
+      </div>
+    </div>
+    <div class="run-drawer-tabs">
+      <button class="active" id="rd-tab-out" onclick="switchRunTab('out')">产出</button>
+      <button id="rd-tab-log" onclick="switchRunTab('log')">运行日志</button>
+    </div>
+    <div class="run-drawer-body" id="rd-body"></div>
+  </div>
+</div>
+
+<script></script>
+<script src="sidebar.js"></script>
+<script>
+  var IS_SCHEME2 = window.SCHEME === 2;
+  var IS_SCHEME3 = window.SCHEME === 3;
+  (function(){
+    if (IS_SCHEME3) {
+      document.getElementById('task-title').textContent = '任务列表';
+      document.querySelector('title').textContent = 'Roxy AI Agent · 任务列表';
+      document.getElementById('btn-records').textContent = '全部运行记录';
+      var createBtn = document.querySelector('.btn-blue'); if (createBtn && createBtn.textContent.includes('创建任务')) createBtn.innerHTML = '<span style="font-size:18px;line-height:1">＋</span> 创建任务';
+    } else if (IS_SCHEME2) {
+      document.getElementById('task-title').textContent = '工作流任务';
+      document.querySelector('title').textContent = 'Roxy AI Agent · 工作流任务';
+      document.getElementById('btn-records').textContent = '工作流运行记录';
+      var createBtns = document.querySelectorAll('.btn-blue');
+      createBtns.forEach(function(b){
+        if (b.textContent.includes('创建定时任务')) b.innerHTML = '<span style="font-size:18px;line-height:1">＋</span> 创建工作流';
+      });
+      var createTitle = document.querySelector('#create-overlay h3');
+      if (createTitle) createTitle.textContent = '创建工作流';
+      var createSub = document.querySelector('#create-overlay .sub');
+      if (createSub) createSub.textContent = '选择一个已安装的工作流，配置参数后创建工作流。';
+    }
+  })();
+
+  // ============================================================
+  //  共享技能数据（含安装状态，与 skills.html 对齐）
+  // ============================================================
+  var SKILLS_DATA = [
+    { type:'normal', cat:'广告投放', plat:'green',  sym:'◎', title:'广告创意生成与迭代',     desc:'生成、迭代和规模化广告创意。' },
+    { type:'normal', cat:'社交媒体', plat:'dark',   sym:'♪', title:'TikTok广告投放策略',      desc:'设计 TikTok Ads 广告结构。' },
+    { type:'normal', cat:'跨境电商', plat:'amazon', sym:'a', title:'Amazon广告策略规划',      desc:'规划 Sponsored Products 组合。' },
+    { type:'normal', cat:'广告投放', plat:'green',  sym:'◎', title:'竞品广告素材提取与分析',   desc:'从广告库提取竞品广告并分析。' },
+    { type:'normal', cat:'爬虫分析', plat:'google', sym:'G', title:'Google趋势与关键词热度监控', desc:'查看搜索热度和关键词对比。' },
+    { type:'auto',   cat:'Other',   plat:'orange', sym:'🍪', title:'Cookie机器人',             desc:'自动化地访问不同网站收集 cookie。' },
+    { type:'auto',   cat:'YouTube', plat:'red',    sym:'▶', title:'Youtube观看视频',           desc:'打开 Youtube 搜索观看并互动。' },
+    { type:'auto',   cat:'Facebook',plat:'blue',   sym:'f', title:'FB发布帖子',               desc:'打开 Facebook 发布内容。' },
+    { type:'auto',   cat:'Amazon',  plat:'amazon', sym:'a', title:'Amazon 自动上架',           desc:'读取表格自动创建 Listing。' }
+  ];
+  // 安装状态默认：前 4 个普通技能 + 部分自动化技能示例
+  SKILLS_DATA.forEach(function(s,i){ s.installed = i < 4 || i === 5 || i === 6; });
+
+  // 窗口列表
+  var WINDOWS = ['亚马逊店铺A','亚马逊店铺B','TikTok小店','Facebook主页','LYJ-8 窗口','LYJ-6 窗口'];
+
+  // ============================================================
+  //  任务数据
+  // ============================================================
+var TASKS = [
+    { name:'每日竞品数据抓取', desc:'每天定时抓取竞品销量数据并整理报表', window:'亚马逊店铺A', st:'gray', label:'未运行', timer:{ freq:'daily', time:'09:00', desc:'每天 09:00' } },
+    { name:'商品价格监控', desc:'监控指定商品价格变动并发送通知', window:'TikTok小店', st:'green', label:'运行完成', timer:{ freq:'daily', time:'08:00', desc:'每天 08:00' }, lastRun:'2026/07/06 08:00:12' },
+    { name:'竞品广告报表生成', desc:'每周一自动生成竞品广告分析报表', window:'亚马逊店铺B', st:'red', label:'失败', timer:{ freq:'weekly', time:'10:00', week:'1', desc:'每周一 10:00' }, lastRun:'2026/07/04 10:00:00' },
+    { name:'Facebook定时发帖', desc:'自动发布营销内容到 Facebook 主页', window:'Facebook主页', st:'gray', label:'已取消', timer:{ freq:'daily', time:'14:00', desc:'每天 14:00' }, lastRun:'2026/06/30 14:00:05' },
+    { name:'库存盘点提醒', desc:'每月1号自动盘点库存并生成报告', window:'亚马逊店铺A', st:'gray', label:'已结束', timer:{ freq:'monthly', time:'09:00', day:'1', desc:'每月 1 号 09:00' }, lastRun:'2026/07/01 09:00:00' },
+    { name:'商品评论分析', desc:'分析指定商品的最新评论并提取卖点与痛点', window:'亚马逊店铺A', st:'gray', label:'未运行' }
+  ];
+
+  var PLAY = '<button class="op-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>';
+  var STOP = '<button class="op-btn stop"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>';
+  var wins = '<span class="win-chips"><span class="chip">FB-Amason 店…</span><span class="chip">LYJ-8</span><span class="win-more">共3个 ▾</span></span>';
+
+  // 从 localStorage 加载由首页自动运行完成的 tasks
+  (function loadPendingTasks() {
+    try {
+      var pending = JSON.parse(localStorage.getItem('roxy_auto_tasks') || '[]');
+      if (pending.length) {
+        pending.forEach(function(t){ TASKS.unshift(t); });
+        localStorage.removeItem('roxy_auto_tasks');
+      }
+    } catch(e) {}
+  })();
+
+  // ============================================================
+  //  渲染任务列表
+  // ============================================================
+  var _checked = {};
+
+  function renderTasks() {
+    document.getElementById('task-body').innerHTML = TASKS.map(function(t, idx){
+      var timerHtml = t.timer
+        ? '<span class="timer-cell"><span class="timer-badge active">⏱ ' + t.timer.desc + '</span><span class="timer-switch' + (t.timerDisabled ? ' off' : '') + '" onclick="event.stopPropagation();toggleTimer('+idx+')" title="' + (t.timerDisabled ? '点击开启定时器' : '点击关闭定时器') + '"></span></span>'
+        : '<span class="timer-cell"><span class="timer-badge setable" onclick="event.stopPropagation();openTimer('+idx+')" title="点击设置定时器">未设置 ⏱</span><span class="timer-switch off" style="opacity:0.3;cursor:default;pointer-events:none"></span></span>';
+      var nextRun = t.timer ? getNextRun(t.timer) : '—';
+      var checked = _checked[idx] ? ' checked' : '';
+      var lastRun = t.lastRun || '—';
+      var recordDot = (window.RoxyTimerNotify && RoxyTimerNotify.hasTaskOutputUnread(t.name))
+        ? '<span class="notify-dot"></span>' : '';
+      return '<tr data-idx="' + idx + '">' +
+        '<td><input type="checkbox" class="row-chk" data-idx="' + idx + '"' + checked + ' onchange="toggleChk('+idx+',this.checked)"></td>' +
+        '<td>' + t.name + '</td>' +
+        '<td>' + wins + '</td>' +
+        '<td>' + timerHtml + '</td>' +
+        '<td><span class="status"><span class="dot ' + t.st + '"></span>' + t.label + '</span></td>' +
+        '<td style="color:#9ca3af;font-size:13px">' + lastRun + '</td>' +
+        '<td style="color:#374151;font-size:14px">' + nextRun + '</td>' +
+        '<td>2026/03/04 17:46:32</td>' +
+        '<td><span class="op-cell">' +
+          '<span class="op-btn-wrap"><button type="button" class="op-btn-log" onclick="event.stopPropagation();showTaskRecords('+idx+')" title="运行记录">📋</button>' + recordDot + '</span>' +
+          '<span class="op-more-wrap"><button class="op-btn-more" onclick="event.stopPropagation();openTaskMenu(event,'+idx+')" title="更多">⋮</button>' +
+          '<div class="task-ctx" id="task-ctx-'+idx+'" style="display:none;position:absolute;z-index:50;background:#fff;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:4px;min-width:140px;right:0;top:100%">' +
+            '<button onclick="event.stopPropagation();runTask('+idx+');closeTaskCtx()" style="display:flex;align-items:center;gap:8px;width:100%;border:none;background:transparent;padding:8px 12px;border-radius:6px;font-size:14px;cursor:pointer">▶ 立即运行</button>' +
+            '<button onclick="event.stopPropagation();editTask('+idx+');closeTaskCtx()" style="display:flex;align-items:center;gap:8px;width:100%;border:none;background:transparent;padding:8px 12px;border-radius:6px;font-size:14px;cursor:pointer">✎ 编辑</button>' +
+            '<button onclick="event.stopPropagation();deleteTask('+idx+');closeTaskCtx()" style="display:flex;align-items:center;gap:8px;width:100%;border:none;background:transparent;padding:8px 12px;border-radius:6px;font-size:14px;cursor:pointer;color:#ef4444">🗑 删除</button>' +
+          '</div></span>' +
+        '</span></td></tr>';
+    }).join('');
+    updateBatchBar();
+  }
+  
+  function toggleChk(idx, checked) {
+    _checked[idx] = checked;
+    updateBatchBar();
+  }
+  
+  function updateBatchBar() {
+    var bar = document.getElementById('batch-bar');
+    if (!bar) return;
+    var count = Object.keys(_checked).filter(function(k){ return _checked[k]; }).length;
+    if (count > 0) {
+      bar.style.display = 'flex';
+      document.getElementById('batch-count').textContent = '已选择 ' + count + ' 项';
+    } else {
+      bar.style.display = 'none';
+    }
+  }
+  
+  function batchDelete() {
+    var toDelete = [];
+    Object.keys(_checked).forEach(function(k){ if (_checked[k]) toDelete.push(parseInt(k)); });
+    if (!toDelete.length) return;
+    if (!confirm('确定删除选中的 ' + toDelete.length + ' 个定时任务吗？')) return;
+    toDelete.sort(function(a,b){ return b - a; }).forEach(function(idx){ TASKS.splice(idx, 1); });
+    _checked = {};
+    renderTasks();
+    toast('已删除 ' + toDelete.length + ' 个任务');
+  }
+  
+  function batchToggleTimer() {
+    var toToggle = [];
+    Object.keys(_checked).forEach(function(k){ if (_checked[k]) toToggle.push(parseInt(k)); });
+    if (!toToggle.length) return;
+    toToggle.forEach(function(idx){
+      if (TASKS[idx].timer) {
+        TASKS[idx].timer = null;
+      } else {
+        TASKS[idx].timer = { freq:'daily', time:'09:00', desc:'每天 09:00' };
+      }
+    });
+    _checked = {};
+    renderTasks();
+    toast('已更新 ' + toToggle.length + ' 个任务的定时状态');
+  }
+  
+  function getNextRun(timer) {
+    var now = new Date();
+    var h = timer.time ? parseInt(timer.time.split(':')[0]) : 9;
+    var m = timer.time ? parseInt(timer.time.split(':')[1]) : 0;
+    var next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+    if (next <= now) next.setDate(next.getDate() + 1);
+    if (timer.freq === 'weekly') { while (next.getDay() !== parseInt(timer.week || 1)) next.setDate(next.getDate() + 1); }
+    if (timer.freq === 'monthly') { next.setDate(parseInt(timer.day || 1)); if (next <= now) next.setMonth(next.getMonth() + 1); }
+    return (next.getMonth()+1)+'/'+next.getDate()+' '+('0'+h).slice(-2)+':'+('0'+m).slice(-2);
+  }
+  
+  function stopTask(idx) { TASKS[idx].st = "gray"; TASKS[idx].label = "已停止"; renderTasks(); toast("⏹ 任务已停止"); }
+  function runTask(idx) {
+    TASKS[idx].st = 'orange';
+    TASKS[idx].label = '运行中…';
+    renderTasks();
+    toast('⏳ 任务开始执行');
+    simulateRun(idx);
+  }
+  function editTask(idx) {
+    var t = TASKS[idx];
+    document.getElementById('param-name').value = t.name;
+    document.getElementById('param-desc').value = t.desc || '';
+    clearParamDescFiles();
+    var winSel = document.getElementById('param-window');
+    winSel.innerHTML = '<option value="">请选择窗口</option>' + WINDOWS.map(function(w){ return '<option value="'+w+'">'+w+'</option>'; }).join('');
+    winSel.value = t.window || '';
+    var timerBody = document.getElementById('param-timer-body');
+    var toggleBtn = document.getElementById('param-timer-toggle');
+    if (t.timer) {
+      timerBody.style.display = '';
+      toggleBtn.textContent = '重置';
+      toggleBtn.onclick = function(){ clearParamTimer(); toggleParamTimer(); };
+      document.getElementById('param-timer-freq').value = t.timer.freq || 'daily';
+      if (t.timer.time) document.getElementById('param-timer-time').value = t.timer.time;
+      if (t.timer.week) document.getElementById('param-timer-week-val').value = '' + t.timer.week;
+      if (t.timer.day) document.getElementById('param-timer-day-val').value = '' + t.timer.day;
+      if (t.timer.date) document.getElementById('param-timer-date-val').value = t.timer.date;
+      if (t.timer.endTime) document.getElementById('param-timer-end').value = t.timer.endTime;
+      onParamTimerChange();
+    } else {
+      timerBody.style.display = 'none';
+      toggleBtn.textContent = '+ 添加定时器';
+      toggleBtn.onclick = toggleParamTimer;
+      document.getElementById('param-timer-freq').value = 'daily';
+      document.getElementById('param-timer-time').value = '09:00';
+    }
+    
+    // 修改弹窗标题和保存行为
+    document.querySelector('#param-overlay h3').textContent = '编辑定时任务';
+    window._editIdx = idx;
+    document.getElementById('param-overlay').classList.add('show');
+  }
+  function deleteTask(idx) {
+    if (confirm('确定删除任务「' + TASKS[idx].name + '」吗？此操作不可恢复。')) {
+      TASKS.splice(idx, 1); renderTasks(); toast('已删除');
+    }
+  }
+
+  // ============================================================
+  //  更多操作菜单
+  // ============================================================
+  var ctx = document.getElementById('ctx');
+  var ctxIdx = -1;
+
+  function openMenu(e, idx) {
+    e.stopPropagation(); ctxIdx = idx;
+    var rect = e.target.getBoundingClientRect();
+    ctx.hidden = false;
+    ctx.style.top = (rect.bottom + 6) + 'px';
+    ctx.style.left = (rect.right - ctx.offsetWidth) + 'px';
+  }
+  document.addEventListener('click', function(){ ctx.hidden = true; });
+
+  function ctxAction(action) {
+    ctx.hidden = true;
+    switch (action) {
+      case 'rename': toast('重命名任务：' + TASKS[ctxIdx].name); break;
+      case 'windows': showView('windows'); break;
+      case 'records': showTaskRecords(ctxIdx); break;
+      case 'timer': openTimer(ctxIdx); break;
+      case 'delete':
+        if (confirm('确定删除任务「' + TASKS[ctxIdx].name + '」吗？')) {
+          TASKS.splice(ctxIdx, 1); renderTasks();
+        }
+        break;
+    }
+  }
+
+  // ============================================================
+  //  定时器配置（含结束时间）
+  // ============================================================
+  var timerIdx = -1;
+
+  function openTimer(idx) {
+    timerIdx = idx;
+    var t = TASKS[idx];
+    document.getElementById('timer-current').style.display = 'none';
+    document.getElementById('timer-end').value = '';
+    if (t.timer) {
+      document.getElementById('timer-current-text').textContent = t.timer.desc;
+      document.getElementById('timer-current').style.display = 'flex';
+      document.getElementById('timer-freq').value = t.timer.freq || 'daily';
+      if (t.timer.time) document.getElementById('timer-time').value = t.timer.time;
+      if (t.timer.day) document.getElementById('timer-day').value = '' + t.timer.day;
+      if (t.timer.date) document.getElementById('timer-date').value = t.timer.date;
+      if (t.timer.week) document.getElementById('timer-week').value = '' + t.timer.week;
+      if (t.timer.cron) document.getElementById('timer-cron').value = t.timer.cron;
+      if (t.timer.endTime) document.getElementById('timer-end').value = t.timer.endTime;
+    } else {
+      document.getElementById('timer-freq').value = 'daily';
+      document.getElementById('timer-time').value = '09:00';
+    }
+    onTimerFreqChange();
+    document.getElementById('timer-overlay').classList.add('show');
+  }
+  function closeTimer() { document.getElementById('timer-overlay').classList.remove('show'); }
+
+  function onTimerFreqChange() {
+    var freq = document.getElementById('timer-freq').value;
+    document.getElementById('timer-date-group').style.display = freq === 'once' ? 'block' : 'none';
+    document.getElementById('timer-day-group').style.display = freq === 'monthly' ? 'block' : 'none';
+    document.getElementById('timer-week-group').style.display = freq === 'weekly' ? 'block' : 'none';
+    document.getElementById('timer-custom-group').style.display = freq === 'custom' ? 'block' : 'none';
+    var timeEl = document.getElementById('timer-time').parentElement;
+    timeEl.style.display = (freq === 'once' || freq === 'custom') ? 'none' : 'block';
+  }
+
+  function saveTimer() {
+    var freq = document.getElementById('timer-freq').value;
+    var time = document.getElementById('timer-time').value;
+    var day = document.getElementById('timer-day').value;
+    var dateVal = document.getElementById('timer-date').value;
+    var week = document.getElementById('timer-week').value;
+    var cron = document.getElementById('timer-cron').value;
+    var endTime = document.getElementById('timer-end').value;
+    var desc = '';
+    switch (freq) {
+      case 'once': desc = '只运行一次 ' + dateVal + ' ' + time; break;
+      case 'hourly': desc = '每小时'; break;
+      case 'daily': desc = '每天 ' + time; break;
+      case 'weekly': desc = '每' + ['日','一','二','三','四','五','六'][+week] + ' ' + time; break;
+      case 'monthly': desc = '每月 ' + day + ' 号 ' + time; break;
+      case 'custom': desc = 'Cron: ' + cron; break;
+    }
+    if (endTime) desc += ' ～' + endTime.slice(0,10);
+    TASKS[timerIdx].timer = { freq:freq, time:time, day:day, week:week, cron:cron, endTime:endTime, date:dateVal, desc:desc };
+    closeTimer(); renderTasks();
+    toast('⏱ 定时器已保存：' + desc);
+  }
+
+  function clearTimer() {
+    if (confirm('重置此任务的定时器？')) {
+      TASKS[timerIdx].timer = null;
+      document.getElementById('timer-current').style.display = 'none';
+      renderTasks(); toast('定时器已重置');
+    }
+  }
+
+  // ============================================================
+  //  创建定时任务（仅从已安装技能选择）
+  // ============================================================
+  var _selectedSkill = null;  // 当前选中的技能对象
+
+  function chatCreateTimer() {
+    var prompt = '帮我创建一个定时任务，需要设置以下参数：\n1. 任务名称（例如：每日竞品数据抓取）\n2. 运行窗口（例如：亚马逊店铺A）\n3. 定时频率（每天/每周/每月/只运行一次）\n4. 具体时间\n请先列出可用的运行窗口，然后引导我完成定时任务的创建。';
+    var scheme = window.SCHEME === 3 ? '&s=3' : '';
+    location.href = 'index.html?prompt=' + encodeURIComponent(prompt) + '&mode=chat' + scheme;
+  }
+
+  function openCreateTask() {
+    // 从 URL 参数读取预填值（从脚本运行完成跳转而来）
+    var q = new URLSearchParams(location.search);
+    var prefillDesc = q.get('desc') || '';
+    var prefillWindow = q.get('window') || '';
+    document.getElementById('param-name').value = '';
+    document.getElementById('param-desc').value = prefillDesc;
+    clearParamDescFiles();
+    var winSel = document.getElementById('param-window');
+    winSel.innerHTML = '<option value="">请选择窗口</option>' + WINDOWS.map(function(w){ return '<option value="'+w+'">'+w+'</option>'; }).join('');
+    if (prefillWindow) winSel.value = prefillWindow;
+    // 定时器默认收起
+    document.getElementById('param-timer-body').style.display = 'none';
+    var toggleBtn = document.getElementById('param-timer-toggle');
+    toggleBtn.textContent = '+ 添加定时器';
+    toggleBtn.onclick = toggleParamTimer;
+    document.getElementById('param-timer-freq').value = 'daily';
+    document.getElementById('param-timer-week').style.display = 'none';
+    document.getElementById('param-timer-day').style.display = 'none';
+    document.getElementById('param-timer-end').value = '';
+
+    document.querySelector('#param-overlay h3').textContent = '创建定时任务';
+    window._editIdx = -1;
+    document.getElementById('param-overlay').classList.add('show');
+  }
+  function toggleParamTimer() {
+    var body = document.getElementById('param-timer-body');
+    var btn = document.getElementById('param-timer-toggle');
+    if (body.style.display === 'none') {
+      body.style.display = '';
+      btn.textContent = '重置';
+      btn.onclick = function(){ clearParamTimer(); toggleParamTimer(); };
+      document.getElementById('param-timer-freq').value = 'daily';
+      onParamTimerChange();
+    } else {
+      body.style.display = 'none';
+      btn.textContent = '+ 添加定时器';
+      btn.onclick = toggleParamTimer;
+    }
+  }
+  function clearParamTimer() { document.getElementById("param-timer-freq").value = ""; document.getElementById("param-timer-date").style.display = "none"; document.getElementById("param-timer-day").style.display = "none"; document.getElementById("param-timer-week").style.display = "none"; document.getElementById("param-timer-time").value = ""; document.getElementById("param-timer-end").value = ""; toast("定时器已重置"); }
+  function closeParam() {
+    document.getElementById('param-overlay').classList.remove('show');
+    // 关闭时重置定时器为收起状态
+    var body = document.getElementById('param-timer-body');
+    if (body) body.style.display = 'none';
+    var btn = document.getElementById('param-timer-toggle');
+    if (btn) { btn.textContent = '+ 添加定时器'; btn.onclick = toggleParamTimer; }
+  }
+
+  var _paramDescFiles = [];
+  function onParamDescFiles(input) {
+    if (!input.files || !input.files.length) return;
+    var added = 0;
+    Array.prototype.forEach.call(input.files, function(f) {
+      if (_paramDescFiles.some(function(x){ return x.name === f.name && x.size === f.size; })) return;
+      _paramDescFiles.push(f);
+      added++;
+    });
+    input.value = '';
+    renderParamDescFiles();
+    if (added) toast('已添加 ' + added + ' 个附件');
+  }
+  function removeParamDescFile(i) {
+    _paramDescFiles.splice(i, 1);
+    renderParamDescFiles();
+  }
+  function renderParamDescFiles() {
+    var el = document.getElementById('param-desc-files');
+    if (!el) return;
+    el.innerHTML = _paramDescFiles.map(function(f, i) {
+      return '<span class="desc-file-chip"><span title="' + f.name + '">📎 ' + f.name + '</span>' +
+        '<button type="button" onclick="removeParamDescFile(' + i + ')" title="移除">✕</button></span>';
+    }).join('');
+  }
+  function clearParamDescFiles() {
+    _paramDescFiles = [];
+    renderParamDescFiles();
+    var input = document.getElementById('param-desc-file');
+    if (input) input.value = '';
+  }
+
+  function openPickSkills() {
+    var installed = SKILLS_DATA.filter(function(s){ return s.installed; });
+    if (!installed.length) { alert('暂无已安装的 Skills 或脚本'); return; }
+    var overlay = document.createElement('div');
+    overlay.className = 'overlay show'; overlay.id = 'pick-skills-overlay';
+    overlay.onclick = function(e) { if (e.target === this) this.remove(); };
+    overlay.innerHTML = '<div class="overlay-panel" style="width:500px">' +
+      '<h3>添加 Skills / 脚本</h3>' +
+      '<div class="sub">选择要添加到任务描述中的技能或脚本。</div>' +
+      '<div class="skill-pick-grid" style="margin:12px 0">' +
+      installed.map(function(s, i){
+        var type = s.type === 'normal' ? 'Skills' : '脚本';
+        return '<div class="skill-pick-card" onclick="this.classList.toggle(\'selected\')" data-title="' + s.title + '" data-type="' + type + '">' +
+          '<div class="plat ' + s.plat + '">' + s.sym + '</div>' +
+          '<div class="info"><div class="t">' + s.title + '</div>' +
+          '<span class="tag ' + s.type + '">' + type + '</span></div></div>';
+      }).join('') +
+      '</div>' +
+      '<div class="overlay-actions"><button class="btn-outline" onclick="document.getElementById(\'pick-skills-overlay\').remove()">取消</button>' +
+      '<button class="btn-blue" onclick="confirmPickSkills()">确定添加</button></div></div>';
+    document.body.appendChild(overlay);
+  }
+  function confirmPickSkills() {
+    var selected = document.querySelectorAll('#pick-skills-overlay .skill-pick-card.selected');
+    if (!selected.length) { alert('请至少选择一个'); return; }
+    var descEl = document.getElementById('param-desc');
+    var existing = descEl.value;
+    var parts = [];
+    selected.forEach(function(el){
+      var title = el.dataset.title;
+      var type = el.dataset.type;
+      if (type === '脚本') {
+        parts.push('{' + title + '}');
+      } else {
+        parts.push(title);
+        parts.push('""" + prompt + """');
+      }
+    });
+    descEl.value = existing + (existing ? '\n\n' : '') + parts.join('\n\n');
+    document.getElementById('pick-skills-overlay').remove();
+  }
+
+  function onParamTimerChange() {
+    var freq = document.getElementById('param-timer-freq').value;
+    var detail = document.getElementById('param-timer-detail');
+    if (freq) {
+      detail.style.display = 'flex';
+      document.getElementById('param-timer-week').style.display = freq === 'weekly' ? 'block' : 'none';
+      document.getElementById('param-timer-date').style.display = freq === 'once' ? 'block' : 'none';
+      document.getElementById('param-timer-day').style.display = freq === 'monthly' ? 'block' : 'none';
+      document.getElementById('param-timer-end-wrap').style.display = freq === 'once' ? 'none' : 'block';
+    } else {
+      detail.style.display = 'none';
+    }
+  }
+
+  function confirmParam() {
+    var name = document.getElementById('param-name').value.trim() || '定时任务';
+    var desc = document.getElementById('param-desc').value.trim(); if (!desc) { alert('请填写任务描述'); return; }
+    var window_ = document.getElementById('param-window').value;
+    if (!window_) { alert('请选择运行窗口'); return; }
+    var timerBody = document.getElementById('param-timer-body');
+    var timer = null;
+    if (timerBody && timerBody.style.display !== 'none') {
+      var timerFreq = document.getElementById('param-timer-freq').value;
+      var time = document.getElementById('param-timer-time').value;
+      var week = document.getElementById('param-timer-week-val').value;
+      var day = timerFreq === 'once' ? document.getElementById('param-timer-date-val').value : document.getElementById('param-timer-day-val').value;
+      var endTime = document.getElementById('param-timer-end').value;
+      var descMap = { once:'只运行一次 '+day+' '+time, daily:'每天 '+time, weekly:'每'+['日','一','二','三','四','五','六'][+week]+' '+time, monthly:'每月 '+day+' 号 '+time };
+      var timerDesc = descMap[timerFreq];
+      if (endTime) timerDesc += ' ～'+endTime.slice(0,10);
+      timer = { freq:timerFreq, time:time, week:week, day:day, endTime:endTime, desc:timerDesc };
+    }
+    closeParam();
+    var task = { name:name, desc:desc, window:window_, st:'gray', label:'未运行', timer:timer };
+    if (window._editIdx >= 0 && window._editIdx < TASKS.length) {
+      // 编辑已有任务
+      TASKS[window._editIdx] = task;
+      renderTasks();
+      toast('✅ 已更新定时任务：' + name);
+    } else {
+      TASKS.unshift(task);
+      renderTasks();
+  toast('✅ 已创建定时任务：' + name);
+    }
+    window._editIdx = -1;
+  }
+
+  // ============================================================
+  //  运行记录（含产出结构）— 需在 simulateRun 之前定义
+  // ============================================================
+  var RECORDS_DATA = [
+    {
+      name:'每日竞品数据抓取', win:'FB-Amason 店…', times:12, st:'green', label:'运行完成',
+      timer:{ desc:'每天 09:00' }, runTime:'2026/07/06 09:00:32', doneTime:'2026/07/06 09:02:10',
+      summary:'成功抓取 10 条竞品数据并生成报表',
+      outputs:{
+        text:'已按销量排序抓取 Top 10 竞品商品，价格区间 $12.99–$39.99，总销量 98,000–2,400 不等。数据已整理为结构化表格，可直接用于竞品分析。',
+        files:[{ name:'竞品报表_20260706.xlsx', type:'xlsx', size:'128 KB' }]
+      },
+      log:'[09:00:32] 任务启动\n[09:00:35] 连接窗口 FB-Amason 店…\n[09:00:48] 加载目标店铺页面\n[09:01:20] 抓取商品列表 (10/10)\n[09:01:55] 生成 Excel 报表\n[09:02:10] 任务完成'
+    },
+    {
+      name:'每日竞品数据抓取', win:'FB-Amason 店…', times:11, st:'green', label:'运行完成',
+      timer:{ desc:'每天 09:00' }, runTime:'2026/07/05 09:00:28', doneTime:'2026/07/05 09:02:05',
+      summary:'成功抓取 10 条竞品数据并生成报表',
+      outputs:{
+        text:'Top 10 竞品数据已更新，其中 3 个 SKU 价格下调，2 个 SKU 销量突破万级。',
+        files:[{ name:'竞品报表_20260705.xlsx', type:'xlsx', size:'126 KB' }]
+      },
+      log:'[09:00:28] 任务启动\n[09:02:05] 任务完成'
+    },
+    {
+      name:'每日竞品数据抓取', win:'FB-Amason 店…', times:10, st:'green', label:'运行完成',
+      timer:{ desc:'每天 09:00' }, runTime:'2026/07/04 09:00:30', doneTime:'2026/07/04 09:01:58',
+      summary:'成功抓取 10 条竞品数据',
+      outputs:{
+        text:'数据与昨日基本一致，未发现显著变动。',
+        files:[]
+      },
+      log:'[09:00:30] 任务启动\n[09:01:58] 任务完成'
+    },
+    {
+      name:'商品价格监控', win:'FB-Amason 店…', times:8, st:'green', label:'运行完成',
+      timer:{ desc:'每小时' }, runTime:'2026/07/06 08:00:12', doneTime:'2026/07/06 08:01:05',
+      summary:'监控 15 个商品，价格无异常变动',
+      outputs:{
+        text:'本次共监控 15 个 SKU，价格与上次运行一致，未发现异常波动。最高变动幅度 +0.3%（SKU-8821），在阈值范围内。',
+        files:[]
+      },
+      log:'[08:00:12] 任务启动\n[08:00:18] 加载监控列表 (15 SKU)\n[08:00:52] 逐一比对价格\n[08:01:05] 无异常，任务完成'
+    },
+    {
+      name:'商品价格监控', win:'FB-Amason 店…', times:7, st:'green', label:'运行完成',
+      timer:{ desc:'每小时' }, runTime:'2026/07/06 07:00:10', doneTime:'2026/07/06 07:00:55',
+      summary:'监控 15 个商品，价格无异常变动',
+      outputs:{ text:'15 个 SKU 价格稳定，无告警。', files:[] },
+      log:'[07:00:10] 任务启动\n[07:00:55] 任务完成'
+    },
+    {
+      name:'商品价格监控', win:'FB-Amason 店…', times:6, st:'green', label:'运行完成',
+      timer:{ desc:'每小时' }, runTime:'2026/07/06 06:00:08', doneTime:'2026/07/06 06:00:52',
+      summary:'任务已正常完成，无产出',
+      outputs:{ text:null, files:[] },
+      log:'[06:00:08] 任务启动\n[06:00:52] 价格无变动，静默完成'
+    },
+    {
+      name:'竞品广告报表生成', win:'FB-Amason 店…', times:3, st:'red', label:'失败',
+      timer:{ desc:'每周一 10:00' }, runTime:'2026/07/04 10:00:00', doneTime:'2026/07/04 10:00:45',
+      summary:'目标店铺页面访问超时，请检查窗口状态',
+      outputs:{ text:null, files:[] },
+      log:'[10:00:00] 任务启动\n[10:00:05] 连接窗口 FB-Amason 店…\n[10:00:15] 加载目标页面…\n[10:00:45] ❌ 错误：页面加载超时 (30s)\n[10:00:45] 建议：检查窗口是否在线、网络是否正常'
+    },
+    {
+      name:'Facebook定时发帖', win:'FB-Amason 店…', times:6, st:'green', label:'运行完成',
+      timer:{ desc:'每天 14:00' }, runTime:'2026/06/30 14:00:05', doneTime:'2026/06/30 14:01:20',
+      summary:'任务已正常完成，无产出',
+      outputs:{ text:null, files:[] },
+      log:'[14:00:05] 任务启动\n[14:00:12] 打开 Facebook 主页\n[14:00:35] 填写并发布帖子\n[14:01:20] 发布成功，任务完成'
+    },
+    {
+      name:'库存盘点提醒', win:'FB-Amason 店…', times:2, st:'green', label:'运行完成',
+      timer:{ desc:'每月 1 号 09:00' }, runTime:'2026/07/01 09:00:00', doneTime:'2026/07/01 09:03:40',
+      summary:'生成库存盘点报告',
+      outputs:{
+        text:null,
+        files:[
+          { name:'库存盘点_20260701.pdf', type:'pdf', size:'256 KB' },
+          { name:'SKU明细_20260701.csv', type:'csv', size:'48 KB' }
+        ]
+      },
+      log:'[09:00:00] 任务启动\n[09:00:20] 读取库存数据\n[09:02:10] 生成 PDF 报告\n[09:03:15] 导出 CSV 明细\n[09:03:40] 任务完成'
+    }
+  ];
+
+  // ============================================================
+  //  立即执行：在当前页模拟自动化运行流程
+  // ============================================================
+  var _runTimer = null;
+
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function formatRunDateTime(d) {
+    return d.getFullYear() + '/' + pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + ' ' +
+      pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+
+  function countTaskRuns(taskName) {
+    return RECORDS_DATA.filter(function(r) { return r.name === taskName; }).length;
+  }
+
+  function recordHasOutput(r) {
+    if (!r || !r.outputs) return false;
+    return !!(r.outputs.text || (r.outputs.files && r.outputs.files.length));
+  }
+
+  function buildCompletionRecord(task) {
+    var start = new Date();
+    var end = new Date(start.getTime() + 85000 + Math.floor(Math.random() * 40000));
+    var times = countTaskRuns(task.name) + 1;
+    var runTime = formatRunDateTime(start);
+    var doneTime = formatRunDateTime(end);
+    var dateTag = runTime.slice(0, 10).replace(/\//g, '');
+    var outputs = { text: null, files: [] };
+    var summary = '任务已正常完成，无产出';
+    if (/竞品|报表|库存/.test(task.name)) {
+      outputs = {
+        text: '本次运行已生成结构化数据，可直接查看或下载。',
+        files: [{ name: task.name.slice(0, 6) + '_' + dateTag + '.xlsx', type: 'xlsx', size: '120 KB' }]
+      };
+      summary = '已生成报表文件';
+    } else if (/监控|价格/.test(task.name)) {
+      outputs = { text: '监控完成，未发现异常变动。', files: [] };
+      summary = '监控完成，价格无异常';
+    }
+    return {
+      name: task.name,
+      win: 'FB-Amason 店…',
+      times: times,
+      st: 'green',
+      label: '运行完成',
+      timer: task.timer ? { desc: task.timer.desc } : null,
+      runTime: runTime,
+      doneTime: doneTime,
+      summary: summary,
+      outputs: outputs,
+      log: '[' + runTime.split(' ')[1] + '] 任务启动\n[' + doneTime.split(' ')[1] + '] 任务完成'
+    };
+  }
+
+  function onTaskRunComplete(task, record) {
+    RECORDS_DATA.unshift(record);
+    task.st = 'green';
+    task.label = '运行完成';
+    task.lastRun = record.runTime;
+    if (window.RoxyTimerNotify) {
+      RoxyTimerNotify.markComplete(task.name, recordHasOutput(record));
+    }
+    renderTasks();
+  }
+
+  function simulateRun(taskIdx) {
+    // 在页面上方创建运行状态卡
+    var task = TASKS[taskIdx];
+    var statusBar = document.createElement('div');
+    statusBar.id = 'task-runner';
+    statusBar.style.cssText = 'margin:0 46px 12px;background:#1a1b2e;border-radius:12px;padding:18px 22px;color:#c8c8dc';
+    statusBar.innerHTML =
+      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
+        '<span style="font-size:18px">⚙</span>' +
+        '<span style="font-weight:700;font-size:16px;color:#fff">' + task.name + '</span>' +
+        '<span style="margin-left:auto;font-size:13px;color:#f59e0b" id="run-status">运行中…</span>' +
+      '</div>' +
+      '<div style="height:6px;border-radius:999px;background:#2d2e48;overflow:hidden">' +
+        '<div id="run-bar" style="height:100%;width:5%;border-radius:999px;background:linear-gradient(90deg,#6366f1,#ec4899);transition:width .8s ease"></div>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:#7c7caa">' +
+        '<span id="run-step">正在初始化…</span>' +
+        '<span>预计 1~3 分钟</span></div>';
+
+    var mainEl = document.querySelector('.main-scroll') || document.querySelector('.main');
+    if (mainEl) {
+      mainEl.insertBefore(statusBar, mainEl.firstChild);
+    } else {
+      document.querySelector('.table-wrap').before(statusBar);
+    }
+
+    var steps = ['正在连接窗口…','加载浏览器环境…','执行自动化操作…','处理数据…','完成'];
+    var pcts = [8, 25, 55, 80, 100];
+    var i = 0;
+    _runTimer = setInterval(function(){
+      var bar = document.getElementById('run-bar');
+      var stepEl = document.getElementById('run-step');
+      var statusEl = document.getElementById('run-status');
+      if (!bar) { clearInterval(_runTimer); return; }
+      bar.style.width = pcts[i] + '%';
+      if (stepEl) stepEl.textContent = steps[i];
+      if (pcts[i] >= 100) {
+        clearInterval(_runTimer);
+        if (statusEl) statusEl.textContent = '✅ 运行完成';
+        if (stepEl) stepEl.textContent = '任务已完成';
+        bar.style.background = 'linear-gradient(90deg,#22c55e,#16a34a)';
+        var record = buildCompletionRecord(task);
+        onTaskRunComplete(task, record);
+        setTimeout(function(){ var el = document.getElementById('task-runner'); if (el) el.remove(); }, 2000);
+        toast('✅ ' + task.name + ' 运行完成');
+        return;
+      }
+      i++;
+    }, 700);
+  }
+
+  // ============================================================
+  //  参数配置：普通技能 → 生成自动化流程
+  // ============================================================
+  function openParamNormal(skill) {
+    document.getElementById('param-n-name').value = '';
+    var winSel = document.getElementById('param-n-window');
+    winSel.innerHTML = '<option value="">请选择窗口</option>' + WINDOWS.map(function(w){ return '<option value="'+w+'">'+w+'</option>'; }).join('');
+    document.getElementById('param-n-extra').value = '';
+    document.getElementById('param-n-timer-freq').value = '';
+    document.getElementById('param-n-timer-detail').style.display = 'none';
+    document.getElementById('param-n-timer-end').value = '';
+    window._paramNormalSkill = skill;
+    document.getElementById('param-normal-overlay').classList.add('show');
+  }
+  function closeParamNormal() { document.getElementById('param-normal-overlay').classList.remove('show'); }
+
+  function onParamNTimerChange() {
+    var freq = document.getElementById('param-n-timer-freq').value;
+    var detail = document.getElementById('param-n-timer-detail');
+    if (freq) {
+      detail.style.display = 'flex';
+      document.getElementById('param-n-timer-week').style.display = freq === 'weekly' ? 'block' : 'none';
+      document.getElementById('param-n-timer-day').style.display = freq === 'monthly' ? 'block' : 'none';
+    } else {
+      detail.style.display = 'none';
+    }
+  }
+
+  function confirmParamNormal() {
+    var skill = window._paramNormalSkill;
+    var name = document.getElementById('param-n-name').value.trim() || skill.data.title;
+    var window_ = document.getElementById('param-n-window').value;
+    if (!window_) { alert('请选择运行窗口'); return; }
+    var extra = document.getElementById('param-n-extra').value.trim();
+    var prompt = '任务：' + name + '\n请严格按照以下要求执行：\n' +
+      '打开 ' + window_ + ' 窗口，' + skill.data.desc +
+      (extra ? '\n补充要求：' + extra : '') +
+      '\n请先生成详细的自动化执行步骤，然后逐步执行。\n任务完成后，整理结果发送给我。';
+
+    // 收集定时器参数
+    var timerFreq = document.getElementById('param-n-timer-freq').value;
+    var timerStr = '';
+    if (timerFreq) {
+      var time = document.getElementById('param-n-timer-time').value;
+      var week = document.getElementById('param-n-timer-week-val').value;
+      var day = document.getElementById('param-n-timer-day-val').value;
+      var endTime = document.getElementById('param-n-timer-end').value;
+      timerStr = '&tf=' + encodeURIComponent(timerFreq) + '&tt=' + encodeURIComponent(time) +
+        '&tw=' + encodeURIComponent(week) + '&td=' + encodeURIComponent(day) +
+        '&te=' + encodeURIComponent(endTime);
+    }
+
+    closeParamNormal();
+    location.href = 'index.html?mode=taskgen&prompt=' + encodeURIComponent(prompt) +
+      '&taskname=' + encodeURIComponent(name) + '&window=' + encodeURIComponent(window_) +
+      timerStr + (IS_SCHEME2 ? '&s=2' : '');
+  }
+
+
+  function getOutputKind(r) {
+    if (r.st === 'red') return 'fail';
+    var hasText = !!(r.outputs && r.outputs.text);
+    var hasFiles = !!(r.outputs && r.outputs.files && r.outputs.files.length);
+    if (hasText && hasFiles) return 'both';
+    if (hasText) return 'text';
+    if (hasFiles) return 'file';
+    return 'none';
+  }
+
+  function renderOutputBadges(r, compact) {
+    var kind = getOutputKind(r);
+    var badges = '';
+    if (kind === 'fail') {
+      badges = '<div class="out-badges"><span class="out-badge fail">❌ 失败</span></div>';
+    } else if (kind === 'none') {
+      badges = '<div class="out-badges"><span class="out-badge none">无产出</span></div>';
+    } else {
+      if (kind === 'text' || kind === 'both') badges += '<span class="out-badge text">📝 文字</span>';
+      if (kind === 'file' || kind === 'both') {
+        var n = r.outputs.files.length;
+        badges += '<span class="out-badge file">📄 ' + n + ' 个文件</span>';
+      }
+      badges = '<div class="out-badges">' + badges + '</div>';
+    }
+    if (compact) return badges;
+    var summaryText = kind === 'none' ? '任务已正常完成' : r.summary;
+    return badges + '<div class="out-summary" title="' + escHtml(summaryText) + '">' + escHtml(summaryText) + '</div>';
+  }
+
+  function escHtml(s) {
+    if (!s) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function fileIcon(type) {
+    var map = { xlsx:'📊', xls:'📊', csv:'📋', pdf:'📕', png:'🖼', jpg:'🖼', doc:'📄', docx:'📄' };
+    return map[type] || '📄';
+  }
+
+  var _currentRecordIdx = -1;
+  var _currentRunTab = 'out';
+
+  function showAllRecords() {
+    showView('records');
+  }
+
+  function toggleTimer(idx) {
+    var t = TASKS[idx];
+    t.timerDisabled = !t.timerDisabled;
+    _checked = {};
+    renderTasks();
+    toast(t.timerDisabled ? '⏱ 定时已关闭' : '⏱ 定时已开启');
+  }
+  function openTaskMenu(e, idx) { e.stopPropagation(); closeTaskCtx(); var el = document.getElementById('task-ctx-'+idx); if (el) el.style.display = 'block'; }
+  function closeTaskCtx() { document.querySelectorAll('.task-ctx').forEach(function(m){ m.style.display = 'none'; }); }
+  document.addEventListener('click', function(){ closeTaskCtx(); });
+
+  function showTaskRecords(taskIdx) {
+    var task = TASKS[taskIdx];
+    if (!task) { toast('任务不存在'); return; }
+    var records = [];
+    RECORDS_DATA.forEach(function(r, idx) {
+      if (r.name === task.name) records.push({ r: r, idx: idx });
+    });
+    var overlay = document.getElementById('task-records-overlay');
+    var titleEl = document.getElementById('tr-title');
+    var countEl = document.getElementById('tr-count');
+    var timerEl = document.getElementById('tr-timer');
+    var body = document.getElementById('tr-body');
+    if (!overlay || !titleEl || !body) { toast('无法打开运行记录'); return; }
+    titleEl.textContent = task.name + ' · 运行记录';
+    if (countEl) countEl.textContent = '共 ' + records.length + ' 次运行';
+    if (timerEl) timerEl.textContent = task.timer ? '⏱ ' + task.timer.desc : '';
+    if (!records.length) {
+      body.innerHTML = '<div class="run-empty"><div class="icon">📋</div><div class="msg">暂无运行记录</div></div>';
+    } else {
+      body.innerHTML = '<div class="tr-list">' + records.map(function(item) {
+        var r = item.r;
+        return '<div class="tr-item">' +
+          '<div class="tr-item-head">' +
+            '<span class="times">第 ' + r.times + ' 次</span>' +
+            '<span class="status"><span class="dot ' + r.st + '"></span>' + escHtml(r.label) + '</span>' +
+            '<span class="time-range">' + r.runTime + '</span>' +
+          '</div>' +
+          renderOutputBadges(r, true) +
+          '<div class="tr-item-foot">' +
+            '<div class="out-summary" style="margin-top:0;flex:1" title="' + escHtml(r.summary) + '">' + escHtml(r.summary) + '</div>' +
+            '<div class="tr-item-actions">' +
+              '<button type="button" class="btn-view-run" onclick="openRunDetail(' + item.idx + ')">查看</button>' +
+              '<button type="button" class="btn-download-run" onclick="downloadRunRecord(' + item.idx + ')">下载</button>' +
+            '</div>' +
+          '</div></div>';
+      }).join('') + '</div>';
+    }
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    if (window.RoxyTimerNotify) {
+      RoxyTimerNotify.clearTaskRecords(task.name);
+      renderTasks();
+    }
+  }
+
+  function closeTaskRecords() {
+    var overlay = document.getElementById('task-records-overlay');
+    if (overlay) overlay.classList.remove('show');
+    if (!document.getElementById('run-drawer-overlay') || !document.getElementById('run-drawer-overlay').classList.contains('show')) {
+      document.body.style.overflow = '';
+    }
+  }
+
+  function formatLogPreview(log) {
+    if (!log) return '—';
+    var line = log.split('\n')[0] || log;
+    return line.length > 48 ? line.slice(0, 48) + '…' : line;
+  }
+
+  function downloadRunRecord(idx) {
+    var r = RECORDS_DATA[idx];
+    if (!r) return;
+    var files = (r.outputs && r.outputs.files) || [];
+    if (files.length) {
+      toast('下载 ' + files.length + ' 个文件：' + files.map(function(f){ return f.name; }).join('、'));
+      return;
+    }
+    if (r.outputs && r.outputs.text) {
+      toast('下载文字摘要：' + r.name + '_第' + r.times + '次.txt');
+      return;
+    }
+    if (r.log) {
+      toast('下载运行日志：' + r.name + '_第' + r.times + '次.log');
+      return;
+    }
+    toast('暂无可下载内容');
+  }
+
+  function openRunDetail(idx, tab) {
+    _currentRecordIdx = idx;
+    _currentRunTab = tab || 'out';
+    var r = RECORDS_DATA[idx];
+    document.getElementById('rd-title').textContent = r.name + ' · 第 ' + r.times + ' 次';
+    document.getElementById('rd-dot').className = 'dot ' + r.st;
+    document.getElementById('rd-status').textContent = r.label;
+    document.getElementById('rd-times').textContent = '第 ' + r.times + ' 次运行';
+    document.getElementById('rd-time').textContent = r.runTime + ' → ' + r.doneTime;
+    switchRunTab(_currentRunTab);
+    document.getElementById('run-drawer-overlay').classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeRunDetail() {
+    document.getElementById('run-drawer-overlay').classList.remove('show');
+    _currentRecordIdx = -1;
+    if (!document.getElementById('task-records-overlay') || !document.getElementById('task-records-overlay').classList.contains('show')) {
+      document.body.style.overflow = '';
+    }
+  }
+
+  function switchRunTab(tab) {
+    _currentRunTab = tab;
+    document.getElementById('rd-tab-out').classList.toggle('active', tab === 'out');
+    document.getElementById('rd-tab-log').classList.toggle('active', tab === 'log');
+    renderRunDetailBody();
+  }
+
+  function renderRunDetailBody() {
+    if (_currentRecordIdx < 0) return;
+    var r = RECORDS_DATA[_currentRecordIdx];
+    var body = document.getElementById('rd-body');
+    if (_currentRunTab === 'log') {
+      body.innerHTML = '<div class="run-section"><div class="run-section-title">运行日志</div>' +
+        '<div class="run-log-block">' + escHtml(r.log || '暂无日志') + '</div></div>';
+      return;
+    }
+    var kind = getOutputKind(r);
+    if (kind === 'fail') {
+      body.innerHTML =
+        '<div class="run-empty"><div class="icon">❌</div><div class="msg" style="color:#dc2626;font-weight:600">' + escHtml(r.summary) + '</div>' +
+        '<div class="msg" style="margin-top:8px">请查看「运行日志」了解详细错误信息</div></div>';
+      return;
+    }
+    var html = '';
+    var hasText = !!(r.outputs && r.outputs.text);
+    var hasFiles = !!(r.outputs && r.outputs.files && r.outputs.files.length);
+    if (!hasText && !hasFiles) {
+      body.innerHTML =
+        '<div class="run-empty"><div class="icon">✓</div>' +
+        '<div class="msg">本次运行无产出<br>任务已正常完成</div>' +
+        '<div class="msg" style="margin-top:12px;font-size:13px">部分任务（如发帖、点击操作）不产生文件或文字摘要，<br>可在「运行日志」查看执行过程</div></div>';
+      return;
+    }
+    if (hasText) {
+      html += '<div class="run-section"><div class="run-section-title">📝 文字摘要</div>' +
+        '<div class="run-text-block">' + escHtml(r.outputs.text) + '</div></div>';
+    }
+    if (hasFiles) {
+      html += '<div class="run-section"><div class="run-section-title">📄 产出文件</div><div class="run-file-list">';
+      r.outputs.files.forEach(function(f) {
+        html += '<div class="run-file-item">' +
+          '<div class="run-file-icon">' + fileIcon(f.type) + '</div>' +
+          '<div class="run-file-info"><div class="fname">' + escHtml(f.name) + '</div>' +
+          '<div class="fmeta">' + (f.type ? f.type.toUpperCase() : 'FILE') + (f.size ? ' · ' + f.size : '') + '</div></div>' +
+          '<div class="run-file-actions">' +
+          '<button type="button" data-action="preview" data-name="' + escHtml(f.name) + '">预览</button>' +
+          '<button type="button" data-action="download" data-name="' + escHtml(f.name) + '">下载</button>' +
+          '</div></div>';
+      });
+      html += '</div></div>';
+    }
+    body.innerHTML = html;
+    body.querySelectorAll('.run-file-actions button').forEach(function(btn) {
+      btn.onclick = function() {
+        var action = btn.dataset.action === 'preview' ? '预览' : '下载';
+        toast(action + '：' + btn.dataset.name);
+      };
+    });
+  }
+
+  function renderRecords() {
+    var rows = [];
+    RECORDS_DATA.forEach(function(r, idx){
+      var timerHtml = r.timer
+        ? '<span class="timer-badge active">⏱ ' + r.timer.desc + '</span>'
+        : '<span class="timer-badge" style="background:transparent;color:#b8bfce">未设置</span>';
+      rows.push('<tr>' +
+        '<td><span class="chk"></span></td>' +
+        '<td class="records-col-task">' + escHtml(r.name) + '</td>' +
+        '<td><span class="win-chips"><span class="chip">' + escHtml(r.win) + '</span><span class="chip">LYJ-8</span><span class="win-more">共3个 ▾</span></span></td>' +
+        '<td>第' + r.times + '次</td>' +
+        '<td>' + timerHtml + '</td>' +
+        '<td><span class="status"><span class="dot ' + r.st + '"></span>' + escHtml(r.label) + '</span></td>' +
+        '<td style="font-size:13px;color:#6b7280">' + r.runTime + '</td>' +
+        '<td style="font-size:13px;color:#6b7280">' + r.doneTime + '</td>' +
+        '<td>' + renderOutputBadges(r) + '</td>' +
+        '<td class="records-log-cell" title="' + escHtml(r.log || '') + '" onclick="openRunDetail(' + idx + ',\'log\')">' + escHtml(formatLogPreview(r.log)) + '</td></tr>');
+    });
+    document.getElementById('record-body').innerHTML = rows.length
+      ? rows.join('')
+      : '<tr><td colspan="10"><div class="records-empty">暂无运行记录</div></td></tr>';
+  }
+
+  // ============================================================
+  //  视图切换
+  // ============================================================
+  function showView(v){
+    ['tasks','windows','records'].forEach(function(k){
+      document.getElementById('view-'+k).hidden = (k !== v);
+    });
+    ctx.hidden = true;
+    if (v === 'records') renderRecords();
+  }
+
+  function toast(msg){
+    var el = document.getElementById('toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast'; el.className = 'toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg; el.classList.add('show');
+    setTimeout(function(){ el.classList.remove('show'); }, 2200);
+  }
+
+  // ============================================================
+  //  Init
+  // ============================================================
+  renderTasks();
+  if (window.RoxyTimerNotify) RoxyTimerNotify.refreshSidebarDot();
+
+  window.showTaskRecords = showTaskRecords;
+  window.closeTaskRecords = closeTaskRecords;
+  window.openRunDetail = openRunDetail;
+  window.closeRunDetail = closeRunDetail;
+  window.switchRunTab = switchRunTab;
+  window.downloadRunRecord = downloadRunRecord;
+  window.showAllRecords = showAllRecords;
+  window.runTask = runTask;
+  // 从脚本运行完成跳转过来时，自动打开创建定时任务弹窗
+  (function(){
+    var q = new URLSearchParams(location.search);
+    if (q.get('desc') || q.get('window')) {
+      setTimeout(function(){ openCreateTask(); }, 300);
+    }
+  })();
+</script>
+</body>
+</html>
